@@ -69,14 +69,10 @@ export function createChatRoutes(chatService: ChatService) {
         history: body.history,
         ...(body.locale ? { locale: body.locale } : {}),
       };
-      if (request.locale) c.set('chatLocale', request.locale);
 
-      const { reply, classification } = await chatService.reply(request, c.get('requestId'));
+      const { reply, safety } = await chatService.reply(request, c.get('requestId'));
 
-      return c.json<ChatSuccessResponse>({
-        ok: true,
-        data: { reply, safety: { categories: classification.categories } },
-      });
+      return c.json<ChatSuccessResponse>({ ok: true, data: { reply, safety } });
     },
   );
 

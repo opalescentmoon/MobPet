@@ -38,6 +38,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_secure_storage: ^11.2.0
   material: ^1.0.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

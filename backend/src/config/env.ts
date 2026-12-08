@@ -16,6 +16,14 @@ const EnvSchema = z.object({
   /** Most recent turns forwarded to the model. */
   HISTORY_LIMIT: z.coerce.number().int().min(0).max(100).default(20),
   CRISIS_DEFAULT_LOCALE: z.string().min(2).default('id'),
+  /**
+   * Development only. Unverified crisis contacts are withheld unless this is
+   * "true". Keep it unset/false in production until contacts are verified.
+   */
+  CRISIS_INCLUDE_UNVERIFIED_CONTACTS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   PORT: z.coerce.number().int().positive().default(3000),
 });
 

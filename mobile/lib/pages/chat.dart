@@ -10,23 +10,26 @@ import '../theme/app_colors.dart';
 import '../widgets/chat_header.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/chat_message_list.dart';
+import '../widgets/crisis_resources_card.dart';
 
 /// Chat screen with the user's chibi companion.
 ///
-/// [chatService] and [messageFilter] default to the mock service and the
-/// placeholder filter. Pass the API-backed implementations here later; the
-/// page itself doesn't need to change.
+/// [chatService] defaults to the offline mock; pass an [ApiChatService] to
+/// talk to the backend. [messageFilter] only validates input shape; content
+/// safety is handled by the backend, which never blocks a message.
 class ChatPage extends StatefulWidget {
   const ChatPage({
     super.key,
     required this.character,
     this.chatService,
     this.messageFilter,
+    this.launchPhone = defaultPhoneLauncher,
   });
 
   final Character character;
   final ChatService? chatService;
   final MessageFilter? messageFilter;
+  final PhoneLauncher launchPhone;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -36,7 +39,7 @@ class _ChatPageState extends State<ChatPage> {
   late final ChatController _controller = ChatController(
     character: widget.character,
     chatService: widget.chatService ?? MockChatService(),
-    messageFilter: widget.messageFilter ?? const PlaceholderMessageFilter(),
+    messageFilter: widget.messageFilter ?? const InputValidationFilter(),
   );
 
   @override
@@ -47,7 +50,7 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<bool> _handleSend(String text) async {
     final outcome = await _controller.send(text);
-    // Blocked text stays in the field so the user can rephrase it.
+    // Invalid input (e.g. too long) stays in the field so it can be edited.
     return outcome == SendOutcome.accepted;
   }
 
@@ -78,6 +81,7 @@ class _ChatPageState extends State<ChatPage> {
                   messages: _controller.messages,
                   isTyping: _controller.isTyping,
                   onRetry: (message) => _controller.retry(message.id),
+                  launchPhone: widget.launchPhone,
                 ),
               ),
               ChatInput(

@@ -19,7 +19,12 @@ try {
 
 const unverified = listUnverifiedContacts();
 if (unverified.length) {
-  console.warn(`WARNING: unverified crisis contacts (verify before production): ${unverified.join(', ')}`);
+  console.warn(
+    `WARNING: unverified crisis contacts: ${unverified.join(', ')}. ` +
+      (config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS
+        ? 'They ARE being sent (CRISIS_INCLUDE_UNVERIFIED_CONTACTS=true). Do not use this setting in production.'
+        : 'They are withheld until verified (set CRISIS_INCLUDE_UNVERIFIED_CONTACTS=true for development).'),
+  );
 }
 console.warn('WARNING: using the PLACEHOLDER message classifier. It is not production moderation.');
 
@@ -36,6 +41,7 @@ const app = createApp({
   historyLimit: config.HISTORY_LIMIT,
   classifierTimeoutMs: config.CLASSIFIER_TIMEOUT_MS,
   crisisDefaultLocale: config.CRISIS_DEFAULT_LOCALE,
+  includeUnverifiedCrisisContacts: config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS,
   logger: { info: (event, data) => console.log(event, JSON.stringify(data)) },
 });
 

@@ -1,54 +1,32 @@
 import '../models/filter_result.dart';
 
-/// Checks a user message before it is handed to the AI model.
+/// Client-side pre-send check.
 ///
-/// This is an interface so the placeholder below can be swapped for a real
-/// moderation implementation without touching the UI or the chat service.
-///
-/// IMPORTANT: client-side filtering is a convenience only and can be
-/// bypassed. The Hono backend must run its own moderation before anything is
-/// forwarded to Gemma.
+/// This only catches input the backend would reject anyway (empty, too
+/// long), so the user gets instant feedback. It never blocks a message
+/// because of its *content*: content safety is handled on the backend, which
+/// always forwards the message to the model with the right safety
+/// instructions instead of rejecting it.
 abstract interface class MessageFilter {
   Future<FilterResult> checkMessage(String message);
 }
 
-/// Demonstration-only keyword filter.
-///
-/// It catches nothing beyond the literal keywords below and must NOT be
-/// treated as an actual ToS policy or a reliable way to detect violations.
-class PlaceholderMessageFilter implements MessageFilter {
-  const PlaceholderMessageFilter({
-    this.blockedKeywords = const ['placeholder_blocked_keyword'],
-    this.maxLength = 2000,
-  });
+/// Validates shape only (empty / length), matching the backend's limits.
+class InputValidationFilter implements MessageFilter {
+  const InputValidationFilter({this.maxLength = 2000});
 
-  final List<String> blockedKeywords;
+  /// Must not exceed the backend's limit for `message` (4000).
   final int maxLength;
 
   @override
   Future<FilterResult> checkMessage(String message) async {
-    // TODO: Replace this placeholder with a proper ToS and content
-    // moderation implementation (enforced on the Hono backend).
-
-    final trimmed = message.trim();
-
-    if (trimmed.isEmpty) {
+    if (message.trim().isEmpty) {
       return const FilterResult.blocked('Message cannot be empty.');
     }
-
-    if (trimmed.length > maxLength) {
-      return const FilterResult.blocked('That message is a little too long.');
+    if (message.length > maxLength) {
+      return const FilterResult.blocked(
+          "That message is a little too long. Could you shorten it?");
     }
-
-    final normalized = trimmed.toLowerCase();
-    final containsBlockedKeyword = blockedKeywords.any(
-      (keyword) => normalized.contains(keyword.toLowerCase()),
-    );
-
-    if (containsBlockedKeyword) {
-      return const FilterResult.blocked('This message cannot be processed.');
-    }
-
     return const FilterResult.allowed();
   }
 }

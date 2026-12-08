@@ -2,14 +2,17 @@ import 'dart:math';
 
 import '../models/character.dart';
 import '../models/chat_message.dart';
+import '../models/safety_info.dart';
 import 'chat_service.dart';
 
-/// Canned replies for UI development. Replace with an API-backed
-/// [ChatService] once the Hono backend and Gemma integration exist.
+/// Canned replies for offline UI development. The real implementation is
+/// [ApiChatService]; this one does no safety classification at all.
 ///
 /// Demo triggers:
-/// * a message containing `simulate_error` throws a [ChatServiceException],
-///   so the failed/retry state can be seen in the UI.
+/// * `simulate_error` throws a [ChatServiceException], to see the
+///   failed/retry state.
+/// * `simulate_crisis` returns crisis-resource metadata, to see the support
+///   card. Its contact is a FAKE example number, not a real service.
 class MockChatService implements ChatService {
   MockChatService({
     this.responseDelay = const Duration(milliseconds: 1200),
@@ -21,9 +24,26 @@ class MockChatService implements ChatService {
   final Random _random;
 
   static const errorTrigger = 'simulate_error';
+  static const crisisTrigger = 'simulate_crisis';
+
+  static const _mockCrisisResources = CrisisResources(
+    locale: 'mock',
+    region: 'Mock region',
+    contacts: [
+      CrisisContact(
+        id: 'mock-line',
+        label: 'Example crisis line (mock data)',
+        value: '+00 000 000',
+        dial: '+00000000',
+        kind: CrisisContactKind.crisisLine,
+      ),
+    ],
+    emergencyGuidance:
+        'Mock data: the real app shows contacts for your region from the server.',
+  );
 
   @override
-  Future<ChatResponse> sendMessage({
+  Future<ChatReply> sendMessage({
     required Character character,
     required String message,
     required List<ChatMessage> history,
@@ -33,10 +53,24 @@ class MockChatService implements ChatService {
     final text = message.toLowerCase();
 
     if (text.contains(errorTrigger)) {
-      throw const ChatServiceException();
+      throw const ChatServiceException(ChatErrorKind.network);
     }
 
-    return ChatResponse.reply(_replyFor(text, character.name));
+    if (text.contains(crisisTrigger)) {
+      return const ChatReply(
+        reply: "Hey... I'm right here with you. Can you tell me if you're "
+            'safe right now?',
+        safety: SafetyInfo(
+          categories: [MessageCategory.safetySensitive],
+          safetyBehaviorApplied: true,
+          contentSafetyApplied: false,
+          showCrisisResources: true,
+          crisisResources: _mockCrisisResources,
+        ),
+      );
+    }
+
+    return ChatReply(reply: _replyFor(text, character.name));
   }
 
   String _replyFor(String text, String name) {

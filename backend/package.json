@@ -6,7 +6,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "test": "node --import tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:fake": "tsx test/support/fake-server.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

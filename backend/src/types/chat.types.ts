@@ -34,14 +34,49 @@ export interface ChatRequest {
   locale?: string;
 }
 
+/** A phone contact the app can show and dial. */
+export interface CrisisContactDto {
+  id: string;
+  label: string;
+  /** Formatted for display. */
+  value: string;
+  /** For a `tel:` link: digits with optional leading `+`. */
+  dial: string;
+  kind: 'crisis_line' | 'emergency';
+}
+
+/** Crisis resources for the user's region. */
+export interface CrisisResourcesDto {
+  locale: string;
+  region: string;
+  /** Only contacts the server is allowed to use (see crisis-contacts.ts). */
+  contacts: CrisisContactDto[];
+  /** What to do in immediate danger. */
+  emergencyGuidance: string;
+}
+
+/**
+ * Structured safety metadata. The app must use these fields, never the
+ * reply text, to decide what to show. Internal rule ids are not included.
+ */
+export interface SafetyInfo {
+  categories: MessageCategory[];
+  /** SAFETY BEHAVIOR instructions were added to this request. */
+  safetyBehaviorApplied: boolean;
+  /** CONTENT SAFETY instructions were added to this request. */
+  contentSafetyApplied: boolean;
+  /** The app should show `crisisResources` alongside the reply. */
+  showCrisisResources: boolean;
+  /** Present exactly when `showCrisisResources` is true. */
+  crisisResources: CrisisResourcesDto | null;
+}
+
 export interface ChatSuccessResponse {
   ok: true;
   data: {
+    /** The companion's reply. Always shown, whatever `safety` says. */
     reply: string;
-    /** Coarse classification info the client may use (e.g. analytics). */
-    safety: {
-      categories: MessageCategory[];
-    };
+    safety: SafetyInfo;
   };
 }
 
@@ -66,7 +101,7 @@ export interface ChatErrorResponse {
    */
   supportFallback?: {
     message: string;
-    contacts: { label: string; value: string }[];
+    crisisResources: CrisisResourcesDto;
   };
 }
 

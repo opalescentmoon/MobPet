@@ -17,6 +17,7 @@ npm run dev              # http://localhost:3000
 | `npm run dev` | Run with reload (tsx) |
 | `npm run build` / `npm start` | Compile to `dist/` and run it |
 | `npm test` | Unit and HTTP tests (no network, no API key needed) |
+| `npm run dev:fake` | The real app with a **fake AI** instead of Gemma, on port 3001. Used by the Flutter integration tests; no key needed |
 | `npm run typecheck` | `tsc --noEmit` |
 
 The server refuses to start if a required variable is missing or invalid, and
@@ -89,10 +90,27 @@ pasted into the instruction text.
 
 - **Placeholders:** `{{char}}` and `{{user}}` are filled in the profile and the prompts, never in the user's message.
 - **Per-request only:** safety layers apply to the current request. The profile is never modified.
-- **Crisis contacts:** these come from `config/crisis-contacts.ts`, keyed by locale. If an earlier assistant turn already gave the number, the model is told not to repeat it unless things become more urgent.
+- **Crisis contacts:** these come from `config/crisis-contacts.ts`, keyed by locale. If an earlier assistant turn already gave the number, the model is told not to repeat it unless things become more urgent. The model is also told never to make up numbers.
 
-> ⚠️ The Indonesian contact `+62 811 3855 472` is marked `verified: false`,
-> and the server warns about it at startup. Verify it before production.
+### Crisis contacts and verification
+
+Contacts live in `config/crisis-contacts.ts`. Each has `verified`,
+`lastVerified` and research `notes`; only `id`, `label`, `value`, `dial` and
+`kind` are ever sent to clients.
+
+- **Verified** means someone confirmed the number with the organization that runs it (by calling, or on its official site) and recorded the date. A listing on a directory site doesn't count.
+- **Unverified** contacts are withheld from both the model and the app unless `CRISIS_INCLUDE_UNVERIFIED_CONTACTS=true`. The default is `false`; `.env.example` sets it to `true` for development. With nothing verified, the app still gets the emergency guidance text, and the model is told to point the user to local emergency services instead of giving a number.
+
+> ⚠️ **Current status: nothing is verified.**
+> - **`+62 811 3855 472`:** third-party listings attribute it to the **LISA**
+>   (Love Inside Suicide Awareness) helpline in Bali, Bahasa Indonesia line.
+>   Its English line is reportedly a different number. The sources disagree
+>   on hours, and I couldn't confirm it with LISA.
+> - **`119`:** widely reported as Indonesia's medical emergency number. Coverage
+>   for `112` reportedly varies by region, so it isn't listed.
+>
+> Confirm both with the providers, set `verified: true` and `lastVerified`,
+> and turn `CRISIS_INCLUDE_UNVERIFIED_CONTACTS` off before production.
 
 ### AI provider (`services/ai/`)
 
@@ -130,11 +148,42 @@ Request:
 
 Success (`200`):
 
-```json
-{ "ok": true, "data": { "reply": "Oh Bun... come sit with me. What happened?", "safety": { "categories": ["normal"] } } }
+```jsonc
+{
+  "ok": true,
+  "data": {
+    "reply": "Bun... I'm here. Can you tell me if you're safe right now?",  // always show this
+    "safety": {
+      "categories": ["safety_sensitive"],     // "normal" | "safety_sensitive" | "potentially_disallowed" (1+)
+      "safetyBehaviorApplied": true,          // SAFETY BEHAVIOR prompt was added
+      "contentSafetyApplied": false,          // CONTENT SAFETY prompt was added
+      "showCrisisResources": true,            // show the crisis card
+      "crisisResources": {                    // non-null exactly when showCrisisResources
+        "locale": "id",
+        "region": "Indonesia",
+        "contacts": [                         // may be empty if none are verified/allowed
+          { "id": "id-lisa", "label": "LISA Suicide Prevention Helpline (Bahasa Indonesia)",
+            "value": "+62 811 3855 472", "dial": "+628113855472", "kind": "crisis_line" },
+          { "id": "id-119", "label": "Medical emergency / ambulance",
+            "value": "119", "dial": "119", "kind": "emergency" }
+        ],
+        "emergencyGuidance": "If you are in immediate danger, call 119 or your local emergency number now, ..."
+      }
+    }
+  }
+}
 ```
 
-`safety.categories` is informational. The internal rule ids are never sent.
+Clients must decide what to show from these fields, never from the reply
+text. No category ever turns into a rejection: a `potentially_disallowed`
+message still gets a normal `200` reply, in which the model declines the
+unsafe part itself.
+
+`showCrisisResources` is `true` only when the **current** message signals
+risk (suicide, self-harm, not being safe, asking for methods). It is not set
+for sadness alone, for distressed follow-ups (safety behavior stays on but
+the card isn't repeated), or for the classifier-failure fallback. The
+internal rule ids and verification notes are never sent.
 
 Errors all share one shape, so the client can branch on `ok` and `error.code`:
 
@@ -151,8 +200,9 @@ Errors all share one shape, so the client can branch on `ok` and `error.code`:
 | 500 | `INTERNAL_ERROR` | Anything unexpected |
 
 If the AI fails on a message the classifier flagged as safety-sensitive, the
-error also carries `supportFallback: { message, contacts[] }`. The app
-should show this, so a user who may be at risk isn't left with only an error.
+error also carries `supportFallback: { message, crisisResources }`, where
+`crisisResources` has the same shape as above. The app should show it, so a
+user who may be at risk isn't left with only an error.
 
 Every response has an `X-Request-Id` header that matches the server logs.
 The logs record ids, categories and timings, never message text.

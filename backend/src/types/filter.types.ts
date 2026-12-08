@@ -19,6 +19,12 @@ export interface MessageFilterResult {
   categories: MessageCategory[];
   requiresSafetyBehavior: boolean;
   requiresContentSafety: boolean;
+  /**
+   * The current message itself suggests the user may be at risk (suicide,
+   * self-harm, not safe, asking for methods). Drives whether the app shows
+   * crisis contacts. Plain sadness or hopelessness alone does not set it.
+   */
+  crisisRisk: boolean;
   /** Internal rule ids that matched. Logged, never sent to the client. */
   matchedRules: string[];
   /**

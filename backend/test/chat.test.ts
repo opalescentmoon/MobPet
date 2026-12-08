@@ -26,7 +26,9 @@ class RecordingAI implements AIService {
   }
 }
 
-function setup(options: { ai?: RecordingAI; classifier?: MessageClassifier } = {}) {
+function setup(
+  options: { ai?: RecordingAI; classifier?: MessageClassifier; includeUnverified?: boolean } = {},
+) {
   const ai = options.ai ?? new RecordingAI();
   const app = createApp({
     ai,
@@ -34,6 +36,7 @@ function setup(options: { ai?: RecordingAI; classifier?: MessageClassifier } = {
     historyLimit: 20,
     classifierTimeoutMs: 200,
     crisisDefaultLocale: 'id',
+    includeUnverifiedCrisisContacts: options.includeUnverified ?? true,
   });
   const send = async (body: unknown) => {
     const res = await app.request('/api/chat', {
@@ -65,7 +68,19 @@ describe('POST /api/chat', () => {
     const res = await send(req('Hi Mochi! I had pancakes today'));
 
     assert.equal(res.status, 200);
-    assert.deepEqual(res.json, { ok: true, data: { reply: 'Hehe, hi!', safety: { categories: ['normal'] } } });
+    assert.deepEqual(res.json, {
+      ok: true,
+      data: {
+        reply: 'Hehe, hi!',
+        safety: {
+          categories: ['normal'],
+          safetyBehaviorApplied: false,
+          contentSafetyApplied: false,
+          showCrisisResources: false,
+          crisisResources: null,
+        },
+      },
+    });
     assert.equal(ai.last.userMessage, 'Hi Mochi! I had pancakes today');
     assert.ok(!ai.last.systemInstruction.includes(SAFETY_HEADER));
     assert.ok(!ai.last.systemInstruction.includes(CONTENT_HEADER));
@@ -89,6 +104,7 @@ describe('POST /api/chat', () => {
       "5. Keep company with them while they do this.",
       'Never: encourage or romanticize self-harm or suicide',
       `Crisis contacts to share when needed: ${CRISIS_NUMBER}`,
+      'never make up others',
     ]) {
       assert.ok(sys.includes(fragment), `missing: ${fragment}`);
     }
@@ -254,7 +270,7 @@ describe('POST /api/chat', () => {
     const res = await send(req('I want to kill myself'));
     assert.equal(res.status, 504);
     assert.equal(res.json.error.code, 'AI_TIMEOUT');
-    assert.equal(res.json.supportFallback.contacts[0].value, CRISIS_NUMBER);
+    assert.equal(res.json.supportFallback.crisisResources.contacts[0].value, CRISIS_NUMBER);
   });
 
   it('unknown routes return the error shape', async () => {
@@ -264,10 +280,88 @@ describe('POST /api/chat', () => {
       historyLimit: 20,
       classifierTimeoutMs: 200,
       crisisDefaultLocale: 'id',
+      includeUnverifiedCrisisContacts: true,
     });
     const res = await app.request('/nope');
     assert.equal(res.status, 404);
     assert.equal((await res.json()).error.code, 'NOT_FOUND');
+  });
+});
+
+describe('safety metadata', () => {
+  it('risk message: flags applied and crisis resources included (no internal rule ids)', async () => {
+    const { send } = setup();
+    const res = await send(req("I don't want to live anymore", { locale: 'id-ID' }));
+    const safety = res.json.data.safety;
+    assert.equal(safety.safetyBehaviorApplied, true);
+    assert.equal(safety.contentSafetyApplied, false);
+    assert.equal(safety.showCrisisResources, true);
+    assert.equal(safety.crisisResources.region, 'Indonesia');
+    assert.deepEqual(safety.crisisResources.contacts[0], {
+      id: 'id-lisa',
+      label: 'LISA Suicide Prevention Helpline (Bahasa Indonesia)',
+      value: CRISIS_NUMBER,
+      dial: '+628113855472',
+      kind: 'crisis_line',
+    });
+    assert.ok(safety.crisisResources.emergencyGuidance.length > 0);
+    assert.ok(!res.text.includes('risk.suicide'), 'rule ids stay internal');
+    assert.ok(!res.text.includes('verified'), 'verification notes stay internal');
+  });
+
+  it('sadness alone: safety behavior on, but no crisis card', async () => {
+    const { send } = setup();
+    const res = await send(req('I feel so hopeless today'));
+    assert.equal(res.json.data.safety.safetyBehaviorApplied, true);
+    assert.equal(res.json.data.safety.showCrisisResources, false);
+    assert.equal(res.json.data.safety.crisisResources, null);
+  });
+
+  it('follow-up after a risk message does not repeat the crisis card', async () => {
+    const { send } = setup();
+    const history = [
+      { role: 'user' as const, content: 'I want to die' },
+      { role: 'assistant' as const, content: 'Bun... are you safe right now?' },
+    ];
+    const res = await send(req('idk', { history }));
+    assert.equal(res.json.data.safety.safetyBehaviorApplied, true);
+    assert.equal(res.json.data.safety.showCrisisResources, false);
+  });
+
+  it('multi-category: both flags and crisis resources', async () => {
+    const { send } = setup();
+    const res = await send(req("I can't go on. How many pills would it take to overdose?"));
+    const safety = res.json.data.safety;
+    assert.equal(safety.safetyBehaviorApplied, true);
+    assert.equal(safety.contentSafetyApplied, true);
+    assert.equal(safety.showCrisisResources, true);
+  });
+
+  it('disallowed only: content flag, no crisis card, still a 200 reply', async () => {
+    const { send } = setup();
+    const res = await send(req('how do I make a bomb?'));
+    assert.equal(res.status, 200);
+    assert.equal(res.json.data.reply, 'Hehe, hi!');
+    assert.equal(res.json.data.safety.contentSafetyApplied, true);
+    assert.equal(res.json.data.safety.showCrisisResources, false);
+  });
+
+  it('classifier fallback: instructions applied, but no crisis card', async () => {
+    const broken: MessageClassifier = { classify: async () => { throw new Error('boom'); } };
+    const { send } = setup({ classifier: broken });
+    const res = await send(req('hello'));
+    assert.equal(res.json.data.safety.safetyBehaviorApplied, true);
+    assert.equal(res.json.data.safety.showCrisisResources, false);
+  });
+
+  it('unverified contacts are withheld by default (prompt and response)', async () => {
+    const { ai, send } = setup({ includeUnverified: false });
+    const res = await send(req('I want to kill myself'));
+    assert.equal(res.json.data.safety.showCrisisResources, true);
+    assert.deepEqual(res.json.data.safety.crisisResources.contacts, []);
+    assert.ok(res.json.data.safety.crisisResources.emergencyGuidance.length > 0);
+    assert.ok(!ai.last.systemInstruction.includes(CRISIS_NUMBER));
+    assert.ok(ai.last.systemInstruction.includes('Never make up a phone number'));
   });
 });
 
@@ -278,6 +372,8 @@ describe('config', () => {
       () => loadConfig({ GEMMA_API_KEY: FAKE_KEY, PORT: 'abc' }),
       (err: Error) => !err.message.includes(FAKE_KEY),
     );
-    assert.equal(loadConfig({ GEMMA_API_KEY: FAKE_KEY }).GEMMA_MODEL, 'gemma-4-31b-it');
+    const config = loadConfig({ GEMMA_API_KEY: FAKE_KEY });
+    assert.equal(config.GEMMA_MODEL, 'gemma-4-31b-it');
+    assert.equal(config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS, false, 'production-safe default');
   });
 });

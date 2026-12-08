@@ -3,7 +3,6 @@ import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 import type { AppEnv } from '../types/app.types.js';
-import { getCrisisContacts } from '../config/crisis-contacts.js';
 import { AIServiceError } from '../services/ai/ai.service.js';
 import { ChatGenerationError } from '../services/chat.service.js';
 import type { ChatErrorResponse, ErrorCode } from '../types/chat.types.js';
@@ -23,7 +22,7 @@ export function errorBody(
  * Turns any thrown error into the standard error shape. Only generic messages
  * reach the client: no stack traces, provider messages, or config details.
  */
-export function createErrorHandler(defaultLocale: string) {
+export function createErrorHandler() {
   return (err: Error, c: Context<AppEnv>) => {
     const requestId = c.get('requestId');
 
@@ -54,14 +53,11 @@ export function createErrorHandler(defaultLocale: string) {
       // Never leave someone who may be at risk with only an error.
       // (Not for the conservative fallback: there we don't know the user is at risk.)
       if (err.classification.requiresSafetyBehavior && err.classification.source === 'classifier') {
-        const locale = c.get('chatLocale');
-        const set = getCrisisContacts(locale, defaultLocale);
         body.supportFallback = {
           message:
             "I couldn't reply just now, but I don't want you to be alone with this. " +
-            'Please reach out to someone you trust nearby, or contact the line below. ' +
-            set.emergencyNote,
-          contacts: set.contacts.map(({ label, value }) => ({ label, value })),
+            'Please reach out to someone you trust nearby, or use one of the contacts below.',
+          crisisResources: err.crisisResources,
         };
       }
       return c.json(body, status);

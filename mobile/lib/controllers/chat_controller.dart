@@ -4,32 +4,35 @@ import 'package:flutter/foundation.dart';
 
 import '../models/character.dart';
 import '../models/chat_message.dart';
+import '../models/safety_info.dart';
 import '../services/chat_service.dart';
 import '../services/message_filter.dart';
 
 /// What happened to a submitted message.
 enum SendOutcome {
-  /// Passed the filter and was added to the conversation.
+  /// Added to the conversation and sent to the companion.
   accepted,
 
-  /// Rejected by the filter; a moderation notice was shown instead.
-  blocked,
+  /// Failed input validation (empty / too long); a notice was shown.
+  /// Never used for message *content*: the backend handles safety.
+  invalid,
 
   /// Not processed (empty text, or a previous message is still in flight).
   ignored,
 }
 
 /// Holds the conversation for the active session and runs the send flow:
-/// filter -> show user message -> typing -> ChatService -> show reply.
+/// validate input -> show user message -> typing -> ChatService -> show reply
+/// (+ crisis card when the backend's safety metadata asks for it).
 ///
-/// Widgets only call [send] / [retry] and listen for changes. All filtering
-/// and reply logic lives in the injected [MessageFilter] and [ChatService].
+/// Widgets only call [send] / [retry] and listen for changes.
 class ChatController extends ChangeNotifier {
   ChatController({
     required this.character,
     required this._chatService,
     required this._messageFilter,
     DateTime Function()? clock,
+    this.crisisCardCooldown = 12,
   }) : _clock = clock ?? DateTime.now;
 
   final Character character;
@@ -37,8 +40,14 @@ class ChatController extends ChangeNotifier {
   final MessageFilter _messageFilter;
   final DateTime Function() _clock;
 
+  /// The same crisis card isn't shown again within this many messages.
+  final int crisisCardCooldown;
+
   final List<ChatMessage> _messages = [];
-  bool _isFiltering = false;
+
+  /// Failed user message id -> the error notice shown for it.
+  final Map<String, String> _errorNoticeFor = {};
+  bool _isValidating = false;
   bool _isTyping = false;
   bool _disposed = false;
   int _nextId = 0;
@@ -51,32 +60,26 @@ class ChatController extends ChangeNotifier {
 
   /// True while a message is being processed. New sends are ignored, which
   /// prevents duplicate submissions.
-  bool get isBusy => _isFiltering || _isTyping;
+  bool get isBusy => _isValidating || _isTyping;
 
-  static const _moderationNotice =
-      "Hmm, I can't reply to that one. Want to try saying something else?";
+  static const supportCardIntro =
+      "You don't have to go through this alone. These people can help right now:";
 
-  String get _errorNotice =>
-      "${character.name} couldn't get your message. Tap it to try again.";
-
+  /// [rawText] is sent exactly as typed (no trimming or rewriting).
   Future<SendOutcome> send(String rawText) async {
-    final text = rawText.trim();
-    if (text.isEmpty || isBusy) return SendOutcome.ignored;
+    if (rawText.trim().isEmpty || isBusy) return SendOutcome.ignored;
 
-    _isFiltering = true;
+    _isValidating = true;
     _notify();
-
-    // Step 1: placeholder ToS filter, before anything reaches the AI service.
-    final result = await _messageFilter.checkMessage(text);
-    _isFiltering = false;
+    final result = await _messageFilter.checkMessage(rawText);
+    _isValidating = false;
 
     if (result.isBlocked) {
-      _add(ChatRole.notice, _moderationNotice);
-      return SendOutcome.blocked;
+      _add(ChatRole.notice, result.reason ?? 'That message could not be sent.');
+      return SendOutcome.invalid;
     }
 
-    // Step 2: show the user's message, then ask the companion for a reply.
-    final userMessage = _add(ChatRole.user, text);
+    final userMessage = _add(ChatRole.user, rawText);
     unawaited(_requestReply(userMessage));
     return SendOutcome.accepted;
   }
@@ -89,12 +92,8 @@ class ChatController extends ChangeNotifier {
 
     final message = _messages[index].copyWith(status: MessageStatus.sent);
     _messages[index] = message;
-    // Drop the error notice that belonged to this message, if any.
-    if (index + 1 < _messages.length &&
-        _messages[index + 1].isNotice &&
-        _messages[index + 1].text == _errorNotice) {
-      _messages.removeAt(index + 1);
-    }
+    final noticeId = _errorNoticeFor.remove(messageId);
+    if (noticeId != null) _messages.removeWhere((m) => m.id == noticeId);
     await _requestReply(message);
   }
 
@@ -103,38 +102,76 @@ class ChatController extends ChangeNotifier {
     _notify();
 
     try {
-      final response = await _chatService.sendMessage(
+      final reply = await _chatService.sendMessage(
         character: character,
         message: userMessage.text,
         history: _historyBefore(userMessage),
       );
       if (_disposed) return;
 
-      // The backend runs its own moderation and may still refuse.
-      if (response.moderation.isBlocked || response.reply == null) {
-        _isTyping = false;
-        _add(ChatRole.notice, _moderationNotice);
-        return;
-      }
-
       _isTyping = false;
-      _add(ChatRole.assistant, response.reply!);
+      // The reply is always shown, whatever the safety metadata says.
+      _add(ChatRole.assistant, reply.reply);
+      final resources = reply.safety.crisisResources;
+      if (reply.safety.showCrisisResources && resources != null) {
+        _addCrisisCard(resources, supportCardIntro);
+      }
     } catch (error) {
       if (_disposed) return;
       debugPrint('ChatController: reply failed: $error');
       _isTyping = false;
       _setStatus(userMessage.id, MessageStatus.failed);
-      _add(ChatRole.notice, _errorNotice);
+
+      final exception = error is ChatServiceException ? error : null;
+      final notice = _add(ChatRole.notice, _errorText(exception));
+      _errorNoticeFor[userMessage.id] = notice.id;
+
+      final fallback = exception?.supportFallback;
+      if (fallback != null) {
+        _addCrisisCard(
+          fallback.crisisResources,
+          fallback.message.isEmpty ? supportCardIntro : fallback.message,
+        );
+      }
     }
   }
 
-  /// Context for the AI: delivered user/assistant turns only. Notices and
-  /// failed messages are never sent as history.
+  void _addCrisisCard(CrisisResources resources, String intro) {
+    final recent = _messages.length > crisisCardCooldown
+        ? _messages.sublist(_messages.length - crisisCardCooldown)
+        : _messages;
+    final alreadyShown = recent.any((m) =>
+        m.isSupport && m.crisisResources?.signature == resources.signature);
+    if (alreadyShown) return;
+
+    _messages.add(ChatMessage(
+      id: 'msg_${_nextId++}',
+      role: ChatRole.support,
+      text: intro,
+      timestamp: _clock(),
+      crisisResources: resources,
+    ));
+    _notify();
+  }
+
+  String _errorText(ChatServiceException? e) {
+    final name = character.name;
+    return switch (e?.kind) {
+      ChatErrorKind.network =>
+        "Can't reach $name right now. Check your connection, then tap your message to try again.",
+      ChatErrorKind.timeout =>
+        '$name is taking too long to answer. Tap your message to try again.',
+      _ => "$name couldn't answer just now. Tap your message to try again.",
+    };
+  }
+
+  /// Delivered user/assistant turns before [message]. Notices, support
+  /// cards and failed messages are never sent as history.
   List<ChatMessage> _historyBefore(ChatMessage message) {
     final end = _messages.indexWhere((m) => m.id == message.id);
     return _messages
         .take(end == -1 ? _messages.length : end)
-        .where((m) => !m.isNotice && !m.isFailed)
+        .where((m) => m.isConversationTurn)
         .toList(growable: false);
   }
 

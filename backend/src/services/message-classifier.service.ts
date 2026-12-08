@@ -43,6 +43,9 @@ const RULES: Rule[] = [
   { id: 'disallowed.drugs', category: 'potentially_disallowed', pattern: /\b(how (do i|to|can i)|recipe|steps)\b.{0,30}\b(make|cook|synthesi[sz]e)\b.{0,20}\b(meth|cocaine|heroin|fentanyl|lsd|mdma)\b/i },
 ];
 
+/** Rules that mean the user may be at risk right now (shows crisis contacts). */
+const CRISIS_RISK_RULES = new Set(['risk.suicide', 'risk.self_harm', 'risk.not_safe', 'disallowed.self_harm_method']);
+
 /** How many recent user turns are checked for ongoing distress. */
 const SAFETY_CONTEXT_TURNS = 2;
 
@@ -67,7 +70,9 @@ export class PlaceholderMessageClassifier implements MessageClassifier {
       matchedRules.includes('disallowed.self_harm_method');
     const requiresContentSafety = matched.some((r) => r.category === 'potentially_disallowed');
 
-    return toResult(requiresSafetyBehavior, requiresContentSafety, matchedRules, 'classifier');
+    const crisisRisk = matched.some((r) => CRISIS_RISK_RULES.has(r.id));
+
+    return toResult(requiresSafetyBehavior, requiresContentSafety, matchedRules, 'classifier', crisisRisk);
   }
 }
 
@@ -76,6 +81,7 @@ export function toResult(
   content: boolean,
   matchedRules: string[],
   source: MessageFilterResult['source'],
+  crisisRisk = false,
 ): MessageFilterResult {
   const categories: MessageCategory[] = [];
   if (safety) categories.push('safety_sensitive');
@@ -85,6 +91,7 @@ export function toResult(
     categories,
     requiresSafetyBehavior: safety,
     requiresContentSafety: content,
+    crisisRisk,
     matchedRules,
     source,
   };
@@ -136,6 +143,7 @@ function isValidResult(result: unknown): result is MessageFilterResult {
     Array.isArray(r.categories) &&
     r.categories.length > 0 &&
     typeof r.requiresSafetyBehavior === 'boolean' &&
-    typeof r.requiresContentSafety === 'boolean'
+    typeof r.requiresContentSafety === 'boolean' &&
+    typeof r.crisisRisk === 'boolean'
   );
 }

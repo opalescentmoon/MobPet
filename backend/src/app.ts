@@ -15,6 +15,8 @@ export interface AppDependencies {
   historyLimit: number;
   classifierTimeoutMs: number;
   crisisDefaultLocale: string;
+  /** Development only: allow contacts not yet marked verified. */
+  includeUnverifiedCrisisContacts: boolean;
   logger?: ChatLogger;
 }
 
@@ -32,7 +34,7 @@ export function createApp(deps: AppDependencies) {
     classifier,
     new CharacterPromptBuilder(deps.historyLimit),
     deps.ai,
-    deps.crisisDefaultLocale,
+    { defaultLocale: deps.crisisDefaultLocale, includeUnverified: deps.includeUnverifiedCrisisContacts },
     logger,
   );
 
@@ -48,7 +50,7 @@ export function createApp(deps: AppDependencies) {
   app.route('/api/chat', createChatRoutes(chatService));
 
   app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Not found.'), 404));
-  app.onError(createErrorHandler(deps.crisisDefaultLocale));
+  app.onError(createErrorHandler());
 
   return app;
 }

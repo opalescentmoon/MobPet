@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/chat_message.dart';
 import 'chat_bubble.dart';
+import 'crisis_resources_card.dart';
 import 'typing_indicator.dart';
 
 /// Scrollable conversation, oldest at the top and newest at the bottom.
@@ -15,12 +16,14 @@ class ChatMessageList extends StatefulWidget {
     required this.messages,
     this.isTyping = false,
     this.onRetry,
+    this.launchPhone = defaultPhoneLauncher,
   });
 
   /// Chronological order (oldest first).
   final List<ChatMessage> messages;
   final bool isTyping;
   final void Function(ChatMessage message)? onRetry;
+  final PhoneLauncher launchPhone;
 
   @override
   State<ChatMessageList> createState() => _ChatMessageListState();
@@ -88,7 +91,13 @@ class _ChatMessageListState extends State<ChatMessageList> {
         return Padding(
           key: ValueKey(message.id),
           padding: EdgeInsets.only(top: top),
-          child: message.isNotice
+          child: message.isSupport && message.crisisResources != null
+              ? CrisisResourcesCard(
+                  intro: message.text,
+                  resources: message.crisisResources!,
+                  launchPhone: widget.launchPhone,
+                )
+              : message.isNotice || message.isSupport
               ? ChatNotice(message: message)
               : ChatBubble(
                   message: message,

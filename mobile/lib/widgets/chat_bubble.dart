@@ -109,7 +109,7 @@ class ChatBubble extends StatelessWidget {
   }
 }
 
-/// Centred, soft notice for moderation and error messages.
+/// Centred, soft notice for input and connection problems.
 class ChatNotice extends StatelessWidget {
   const ChatNotice({super.key, required this.message});
 

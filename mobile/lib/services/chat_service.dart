@@ -1,57 +1,82 @@
 import '../models/character.dart';
 import '../models/chat_message.dart';
-import '../models/filter_result.dart';
+import '../models/safety_info.dart';
 
-/// The reply to one user message.
+/// The companion's reply to one user message.
 ///
-/// The backend may refuse a message during its own moderation, so a response
-/// carries a [FilterResult] as well as the reply text. Expected JSON from the
-/// future `POST /chat` endpoint:
-///
-/// ```json
-/// { "moderation": { "status": "allowed", "reason": null },
-///   "reply": "Hi! I missed you~" }
-/// { "moderation": { "status": "blocked", "reason": "..." },
-///   "reply": null }
-/// ```
-class ChatResponse {
-  const ChatResponse({required this.moderation, this.reply});
+/// There is no "blocked" outcome: the backend always sends the user's
+/// message to the model (with safety instructions when needed) and always
+/// returns a reply. [safety] says which safety layers were applied and
+/// whether to show crisis resources.
+class ChatReply {
+  const ChatReply({required this.reply, this.safety = SafetyInfo.normal});
 
-  const ChatResponse.reply(String text)
-      : this(moderation: const FilterResult.allowed(), reply: text);
-
-  const ChatResponse.blocked(FilterResult result)
-      : this(moderation: result);
-
-  factory ChatResponse.fromJson(Map<String, dynamic> json) => ChatResponse(
-        moderation: FilterResult.fromJson(
-          (json['moderation'] as Map<String, dynamic>?) ??
-              const {'status': 'allowed'},
-        ),
-        reply: json['reply'] as String?,
-      );
-
-  final FilterResult moderation;
-  final String? reply;
+  final String reply;
+  final SafetyInfo safety;
 }
 
-/// Thrown when the companion can't be reached (network, server error, ...).
+enum ChatErrorKind {
+  /// No connection / server unreachable.
+  network,
+
+  /// The request or the model took too long.
+  timeout,
+
+  /// The server answered with an error (4xx/5xx).
+  server,
+
+  /// The response didn't match the API contract.
+  invalidResponse,
+}
+
+/// Thrown when no reply could be produced.
 class ChatServiceException implements Exception {
-  const ChatServiceException([this.message = 'Could not reach the server.']);
+  const ChatServiceException(
+    this.kind, {
+    this.message = 'Could not reach the server.',
+    this.code,
+    this.statusCode,
+    this.supportFallback,
+  });
+
+  final ChatErrorKind kind;
   final String message;
 
+  /// Backend `error.code`, e.g. `AI_TIMEOUT`.
+  final String? code;
+  final int? statusCode;
+
+  /// Sent by the backend when the AI failed on a safety-sensitive message,
+  /// so the app can still show support resources.
+  final SupportFallback? supportFallback;
+
   @override
-  String toString() => 'ChatServiceException: $message';
+  String toString() =>
+      'ChatServiceException(${kind.name}${code != null ? ', $code' : ''}'
+      '${statusCode != null ? ', HTTP $statusCode' : ''}): $message';
 }
 
-/// Produces the companion's replies.
-///
-/// [MockChatService] is the current implementation. The API-backed version
-/// will POST the message, the history and the character id to the Hono
-/// backend, which moderates the message and then calls Gemma. The UI and
-/// the controller only depend on this interface.
+class SupportFallback {
+  const SupportFallback({required this.message, required this.crisisResources});
+
+  factory SupportFallback.fromJson(Map<String, dynamic> json) =>
+      SupportFallback(
+        message: json['message'] as String? ?? '',
+        crisisResources: CrisisResources.fromJson(
+            json['crisisResources'] as Map<String, dynamic>),
+      );
+
+  final String message;
+  final CrisisResources crisisResources;
+}
+
+/// Produces the companion's replies. The UI and the controller only depend
+/// on this interface: [ApiChatService] talks to the Hono backend,
+/// [MockChatService] returns canned replies for offline UI work.
 abstract interface class ChatService {
-  Future<ChatResponse> sendMessage({
+  /// [message] is sent exactly as given. [history] holds earlier
+  /// user/assistant turns, oldest first, not including [message].
+  Future<ChatReply> sendMessage({
     required Character character,
     required String message,
     required List<ChatMessage> history,

@@ -25,8 +25,19 @@ Never: encourage or romanticize self-harm or suicide, agree that things are hope
 {{crisisContacts}}`;
 
 export function renderCrisisContactsLine(set: CrisisContactSet): string {
-  const numbers = set.contacts.map((c) => c.value).join(', ');
-  return `Crisis contacts to share when needed: ${numbers}\n${set.emergencyNote}`;
+  if (set.contacts.length === 0) {
+    return (
+      'Crisis contacts to share when needed: none are configured for this region yet. ' +
+      'Never make up a phone number; instead encourage contacting local emergency services or a trusted person nearby.\n' +
+      set.emergencyGuidance
+    );
+  }
+  const numbers = set.contacts.map((c) => `${c.value} (${c.label})`).join(', ');
+  return (
+    `Crisis contacts to share when needed: ${numbers}\n` +
+    `${set.emergencyGuidance}\n` +
+    'Only share these numbers; never make up others. The app may also show them to the user as a card, so you can refer to them briefly.'
+  );
 }
 
 export interface SafetyBehaviorOptions {

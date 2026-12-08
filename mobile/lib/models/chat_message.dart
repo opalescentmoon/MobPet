@@ -1,3 +1,5 @@
+import 'safety_info.dart';
+
 /// Who a message in the conversation belongs to.
 enum ChatRole {
   /// Sent by the user (right side, pink bubble).
@@ -6,9 +8,11 @@ enum ChatRole {
   /// Sent by the chibi companion (left side, grey bubble).
   assistant,
 
-  /// A friendly in-conversation notice (moderation or error), shown centred.
-  /// Notices are never sent to the AI model as conversation history.
+  /// A short in-conversation notice (input or connection problem), centred.
   notice,
+
+  /// A crisis-resources card driven by backend safety metadata.
+  support,
 }
 
 /// Delivery state of a user message.
@@ -21,6 +25,7 @@ class ChatMessage {
     required this.text,
     required this.timestamp,
     this.status = MessageStatus.sent,
+    this.crisisResources,
   });
 
   final String id;
@@ -29,10 +34,17 @@ class ChatMessage {
   final DateTime timestamp;
   final MessageStatus status;
 
+  /// Set for [ChatRole.support] messages.
+  final CrisisResources? crisisResources;
+
   bool get isUser => role == ChatRole.user;
   bool get isAssistant => role == ChatRole.assistant;
   bool get isNotice => role == ChatRole.notice;
+  bool get isSupport => role == ChatRole.support;
   bool get isFailed => status == MessageStatus.failed;
+
+  /// Only real user/assistant turns are sent to the AI as history.
+  bool get isConversationTurn => (isUser || isAssistant) && !isFailed;
 
   ChatMessage copyWith({MessageStatus? status}) => ChatMessage(
         id: id,
@@ -40,5 +52,6 @@ class ChatMessage {
         text: text,
         timestamp: timestamp,
         status: status ?? this.status,
+        crisisResources: crisisResources,
       );
 }
