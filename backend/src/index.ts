@@ -28,21 +28,30 @@ if (unverified.length) {
 }
 console.warn('WARNING: using the PLACEHOLDER message classifier. It is not production moderation.');
 
+const logger = {
+  info: (event: string, data: Record<string, unknown>) =>
+    console.log(new Date().toISOString(), event, JSON.stringify(data)),
+};
+
 const app = createApp({
   ai: new GemmaService({
     apiKey: config.GEMMA_API_KEY,
     model: config.GEMMA_MODEL,
     timeoutMs: config.AI_TIMEOUT_MS,
+    attemptTimeoutMs: config.AI_ATTEMPT_TIMEOUT_MS,
+    maxAttempts: config.AI_MAX_ATTEMPTS,
+    retryBaseDelayMs: config.AI_RETRY_BASE_DELAY_MS,
     temperature: config.AI_TEMPERATURE,
     maxOutputTokens: config.AI_MAX_OUTPUT_TOKENS,
     systemInstructionMode: config.GEMMA_SYSTEM_INSTRUCTION_MODE,
+    logger,
   }),
   classifier: new PlaceholderMessageClassifier(),
   historyLimit: config.HISTORY_LIMIT,
   classifierTimeoutMs: config.CLASSIFIER_TIMEOUT_MS,
   crisisDefaultLocale: config.CRISIS_DEFAULT_LOCALE,
   includeUnverifiedCrisisContacts: config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS,
-  logger: { info: (event, data) => console.log(event, JSON.stringify(data)) },
+  logger,
 });
 
 serve({ fetch: app.fetch, port: config.PORT }, (info) => {

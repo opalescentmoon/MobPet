@@ -43,6 +43,7 @@ export class ChatService {
       message: request.message,
       history: request.history,
     });
+    this.logger.info('chat.classification_done', { requestId, ms: Date.now() - started });
 
     const crisisContacts = this.crisisContactsFor(request.locale);
     const context = this.promptBuilder.build({
@@ -51,6 +52,13 @@ export class ChatService {
       history: request.history,
       message: request.message,
       crisisContacts,
+    });
+
+    this.logger.info('chat.prompt_built', {
+      requestId,
+      ms: Date.now() - started,
+      systemChars: context.systemInstruction.length,
+      historyTurns: context.history.length,
     });
 
     // Never log message content or the prompt; ids and categories only.
@@ -63,7 +71,7 @@ export class ChatService {
 
     let reply: string;
     try {
-      reply = await this.ai.generateReply(context);
+      reply = await this.ai.generateReply(context, requestId);
     } catch (error) {
       throw new ChatGenerationError(error, classification, toCrisisResourcesDto(crisisContacts));
     }

@@ -82,6 +82,7 @@ export interface ChatSuccessResponse {
 
 export type ErrorCode =
   | 'INVALID_REQUEST'
+  | 'IDEMPOTENCY_KEY_REUSED'
   | 'NOT_FOUND'
   | 'AI_TIMEOUT'
   | 'AI_PROVIDER_ERROR'

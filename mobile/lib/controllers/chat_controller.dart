@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
 import '../models/character.dart';
 import '../models/chat_message.dart';
 import '../models/safety_info.dart';
+import '../services/cancel_signal.dart';
+import '../services/chat_log.dart';
 import '../services/chat_service.dart';
 import '../services/message_filter.dart';
 
@@ -21,6 +24,15 @@ enum SendOutcome {
   ignored,
 }
 
+/// One send attempt of one user message: its own request id (shared by all
+/// retries) and its own cancel signal. Never shared between messages.
+class _Submission {
+  _Submission(this.requestId);
+  final String requestId;
+  final CancelSignal cancel = CancelSignal();
+  bool retrying = false;
+}
+
 /// Holds the conversation for the active session and runs the send flow:
 /// validate input -> show user message -> typing -> ChatService -> show reply
 /// (+ crisis card when the backend's safety metadata asks for it).
@@ -33,12 +45,15 @@ class ChatController extends ChangeNotifier {
     required this._messageFilter,
     DateTime Function()? clock,
     this.crisisCardCooldown = 12,
-  }) : _clock = clock ?? DateTime.now;
+    Random? random,
+  })  : _clock = clock ?? DateTime.now,
+        _random = random ?? Random.secure();
 
   final Character character;
   final ChatService _chatService;
   final MessageFilter _messageFilter;
   final DateTime Function() _clock;
+  final Random _random;
 
   /// The same crisis card isn't shown again within this many messages.
   final int crisisCardCooldown;
@@ -50,6 +65,10 @@ class ChatController extends ChangeNotifier {
   bool _isValidating = false;
   bool _isTyping = false;
   bool _disposed = false;
+
+  /// The submission currently waiting for a reply (or retrying), if any.
+  _Submission? _active;
+  String? _statusText;
   int _nextId = 0;
 
   /// Conversation in chronological order (oldest first).
@@ -57,6 +76,13 @@ class ChatController extends ChangeNotifier {
 
   /// True while the companion is "writing" a reply.
   bool get isTyping => _isTyping;
+
+  /// True while a request is in flight or waiting to be retried: the UI
+  /// shows Cancel instead of Send.
+  bool get canCancel => _active != null;
+
+  /// Small status line: "Connection lost. Retrying...", "Retry stopped", ...
+  String? get statusText => _statusText;
 
   /// True while a message is being processed. New sends are ignored, which
   /// prevents duplicate submissions.
@@ -84,6 +110,19 @@ class ChatController extends ChangeNotifier {
     return SendOutcome.accepted;
   }
 
+  /// Stops the active request and its retries immediately. The user's
+  /// message stays; a reply that arrives later is ignored.
+  void cancelRequest() {
+    final submission = _active;
+    if (submission == null) return;
+    chatLog('cancelled', {'requestId': submission.requestId});
+    submission.cancel.cancel();
+    _active = null;
+    _isTyping = false;
+    _statusText = submission.retrying ? 'Retry stopped' : 'Request cancelled';
+    _notify();
+  }
+
   /// Re-sends a user message that failed to deliver.
   Future<void> retry(String messageId) async {
     if (isBusy) return;
@@ -98,18 +137,47 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> _requestReply(ChatMessage userMessage) async {
+    // New id per submission; the same id is reused by every retry of it.
+    final submission = _Submission(_newRequestId());
+    final clock = Stopwatch()..start();
+    chatLog('submitted', {'requestId': submission.requestId});
+    _active = submission;
     _isTyping = true;
+    _statusText = null;
     _notify();
+
+    // Ignore anything from a submission that was cancelled or superseded.
+    bool stale() => _disposed || !identical(_active, submission);
 
     try {
       final reply = await _chatService.sendMessage(
         character: character,
         message: userMessage.text,
         history: _historyBefore(userMessage),
+        requestId: submission.requestId,
+        cancel: submission.cancel,
+        onRetry: (event) {
+          if (stale()) return;
+          submission.retrying = true;
+          _statusText = _retryText(event.error);
+          // Don't leave a possibly at-risk user with only a spinner.
+          final fallback = event.error.supportFallback;
+          if (fallback != null) {
+            _addCrisisCard(
+              fallback.crisisResources,
+              fallback.message.isEmpty ? supportCardIntro : fallback.message,
+            );
+          }
+          _notify();
+        },
       );
-      if (_disposed) return;
+      if (stale()) return;
+      chatLog('reply_shown',
+          {'requestId': submission.requestId, 'totalMs': clock.elapsedMilliseconds});
 
+      _active = null;
       _isTyping = false;
+      _statusText = null;
       // The reply is always shown, whatever the safety metadata says.
       _add(ChatRole.assistant, reply.reply);
       final resources = reply.safety.crisisResources;
@@ -117,9 +185,15 @@ class ChatController extends ChangeNotifier {
         _addCrisisCard(resources, supportCardIntro);
       }
     } catch (error) {
-      if (_disposed) return;
+      if (stale()) return;
+      if (error is ChatServiceException &&
+          error.kind == ChatErrorKind.cancelled) {
+        return;
+      }
       debugPrint('ChatController: reply failed: $error');
+      _active = null;
       _isTyping = false;
+      _statusText = null;
       _setStatus(userMessage.id, MessageStatus.failed);
 
       final exception = error is ChatServiceException ? error : null;
@@ -134,6 +208,20 @@ class ChatController extends ChangeNotifier {
         );
       }
     }
+  }
+
+  String _retryText(ChatServiceException e) => switch (e.kind) {
+        ChatErrorKind.network ||
+        ChatErrorKind.timeout =>
+          'Connection lost. Retrying...',
+        _ when e.statusCode == 429 => 'Server is busy. Retrying...',
+        _ => 'Something went wrong. Retrying...',
+      };
+
+  String _newRequestId() {
+    final bits = List.generate(
+        4, (_) => _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0'));
+    return 'req_${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}_${bits.join()}';
   }
 
   void _addCrisisCard(CrisisResources resources, String intro) {
@@ -201,6 +289,8 @@ class ChatController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _active?.cancel.cancel(); // Stops timers and aborts the request.
+    _active = null;
     super.dispose();
   }
 }

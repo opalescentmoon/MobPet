@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:mobile/models/character.dart';
 import 'package:mobile/models/chat_message.dart';
 import 'package:mobile/models/safety_info.dart';
+import 'package:mobile/services/cancel_signal.dart';
 import 'package:mobile/services/chat_service.dart';
 
 const testCharacter = Character(
@@ -52,6 +53,9 @@ class ScriptedChatService implements ChatService {
     required Character character,
     required String message,
     required List<ChatMessage> history,
+    String? requestId,
+    CancelSignal? cancel,
+    void Function(RetryEvent event)? onRetry,
   }) async {
     sent.add(message);
     histories.add(history);

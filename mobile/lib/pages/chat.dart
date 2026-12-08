@@ -84,9 +84,26 @@ class _ChatPageState extends State<ChatPage> {
                   launchPhone: widget.launchPhone,
                 ),
               ),
+              if (_controller.statusText != null)
+                Container(
+                  width: double.infinity,
+                  color: AppColors.inputSection,
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _controller.statusText!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.hint),
+                    ),
+                  ),
+                ),
               ChatInput(
                 onSend: _handleSend,
                 canSend: !_controller.isBusy,
+                onCancel:
+                    _controller.canCancel ? _controller.cancelRequest : null,
               ),
             ],
           ),

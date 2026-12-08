@@ -13,6 +13,7 @@ class ChatInput extends StatefulWidget {
     super.key,
     required this.onSend,
     this.canSend = true,
+    this.onCancel,
     this.maxLength = 2000,
   });
 
@@ -22,6 +23,9 @@ class ChatInput extends StatefulWidget {
 
   /// False while a previous message is still being processed.
   final bool canSend;
+
+  /// When non-null a request is active: a Cancel button replaces Send.
+  final VoidCallback? onCancel;
 
   final int maxLength;
 
@@ -110,9 +114,59 @@ class _ChatInputState extends State<ChatInput> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
-                  child: SendButton(active: _active, onPressed: _submit),
+                  child: widget.onCancel != null
+                      ? CancelButton(onPressed: widget.onCancel!)
+                      : SendButton(active: _active, onPressed: _submit),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown instead of the send button while a request is active or retrying.
+/// Tap target is at least 48x48.
+class CancelButton extends StatelessWidget {
+  const CancelButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Cancel request',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.sendButton),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.stop_rounded, size: 18, color: AppColors.sendButton),
+                  SizedBox(width: 4),
+                  Text(
+                    'Cancel',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.sendButton,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

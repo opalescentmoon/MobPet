@@ -5,6 +5,7 @@ import 'pages/chat.dart';
 import 'services/api_chat_service.dart';
 import 'services/chat_service.dart';
 import 'services/mock_chat_service.dart';
+import 'services/retrying_chat_service.dart';
 import 'theme/app_colors.dart';
 
 /// Backend base URL, e.g.
@@ -33,7 +34,9 @@ const demoCharacter = Character(
 
 ChatService createChatService() => chatApiBaseUrl.isEmpty
     ? MockChatService()
-    : ApiChatService(baseUrl: chatApiBaseUrl, locale: chatLocale);
+    : RetryingChatService(
+        ApiChatService(baseUrl: chatApiBaseUrl, locale: chatLocale),
+      );
 
 class MobPetApp extends StatelessWidget {
   const MobPetApp({super.key});

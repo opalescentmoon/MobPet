@@ -42,8 +42,23 @@ export function createApp(deps: AppDependencies) {
 
   app.use('*', async (c, next) => {
     c.set('requestId', crypto.randomUUID());
+    const requestId = c.get('requestId');
+    const clientRequestId = c.req.header('Idempotency-Key');
+    const started = Date.now();
+    logger.info('http.received', {
+      requestId,
+      clientRequestId,
+      method: c.req.method,
+      path: c.req.path,
+      contentLength: c.req.header('content-length'),
+    });
+    // Fires if the caller (Flutter, a proxy) hangs up before we answered.
+    c.req.raw.signal.addEventListener('abort', () =>
+      logger.info('http.client_disconnected', { requestId, clientRequestId, afterMs: Date.now() - started }),
+    );
     await next();
-    c.header('X-Request-Id', c.get('requestId'));
+    c.header('X-Request-Id', requestId);
+    logger.info('http.sent', { requestId, clientRequestId, status: c.res.status, ms: Date.now() - started });
   });
 
   app.get('/health', (c) => c.json({ ok: true }));

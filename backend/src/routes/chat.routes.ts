@@ -3,7 +3,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { errorBody } from '../middleware/error-handler.js';
-import type { ChatService } from '../services/chat.service.js';
+import { IdempotencyConflictError, IdempotencyStore } from '../services/idempotency.service.js';
+import type { ChatResult, ChatService } from '../services/chat.service.js';
 import type { AppEnv } from '../types/app.types.js';
 import type { ChatRequest, ChatSuccessResponse } from '../types/chat.types.js';
 
@@ -43,7 +44,14 @@ export const ChatRequestSchema = z.object({
   locale: z.string().min(2).max(20).optional(),
 });
 
-export function createChatRoutes(chatService: ChatService) {
+/** Client-generated id of one message submission; reused by all its retries. */
+export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
+const IdempotencyKeySchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
+
+export function createChatRoutes(
+  chatService: ChatService,
+  idempotency: IdempotencyStore<ChatResult> = new IdempotencyStore<ChatResult>(),
+) {
   const routes = new Hono<AppEnv>();
 
   routes.post(
@@ -63,6 +71,16 @@ export function createChatRoutes(chatService: ChatService) {
     }),
     async (c) => {
       const body = c.req.valid('json');
+      console.log(
+        'chat.validated',
+        JSON.stringify({
+          at: new Date().toISOString(),
+          requestId: c.get('requestId'),
+          clientRequestId: c.req.header(IDEMPOTENCY_HEADER),
+          historyTurns: body.history.length,
+          messageChars: body.message.length,
+        }),
+      );
       const request: ChatRequest = {
         message: body.message,
         character: body.character,
@@ -70,8 +88,32 @@ export function createChatRoutes(chatService: ChatService) {
         ...(body.locale ? { locale: body.locale } : {}),
       };
 
-      const { reply, safety } = await chatService.reply(request, c.get('requestId'));
+      const rawKey = c.req.header(IDEMPOTENCY_HEADER);
+      let result: ChatResult;
+      if (rawKey === undefined) {
+        result = await chatService.reply(request, c.get('requestId'));
+      } else {
+        const key = IdempotencyKeySchema.safeParse(rawKey);
+        if (!key.success) {
+          return c.json(errorBody('INVALID_REQUEST', `${IDEMPOTENCY_HEADER} must be 8-128 characters of A-Z a-z 0-9 _ -.`), 400);
+        }
+        try {
+          // A retry of a running request waits for it; a retry of a finished
+          // one gets the stored reply. Neither starts another generation.
+          const { value, replayed } = await idempotency.run(key.data, JSON.stringify(request), () =>
+            chatService.reply(request, c.get('requestId')),
+          );
+          result = value;
+          if (replayed) c.header('Idempotent-Replayed', 'true');
+        } catch (error) {
+          if (error instanceof IdempotencyConflictError) {
+            return c.json(errorBody('IDEMPOTENCY_KEY_REUSED', error.message), 409);
+          }
+          throw error;
+        }
+      }
 
+      const { reply, safety } = result;
       return c.json<ChatSuccessResponse>({ ok: true, data: { reply, safety } });
     },
   );

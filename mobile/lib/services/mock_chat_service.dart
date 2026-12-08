@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/character.dart';
 import '../models/chat_message.dart';
 import '../models/safety_info.dart';
+import 'cancel_signal.dart';
 import 'chat_service.dart';
 
 /// Canned replies for offline UI development. The real implementation is
@@ -47,8 +48,14 @@ class MockChatService implements ChatService {
     required Character character,
     required String message,
     required List<ChatMessage> history,
+    String? requestId,
+    CancelSignal? cancel,
+    void Function(RetryEvent event)? onRetry,
   }) async {
     await Future<void>.delayed(responseDelay);
+    if (cancel?.isCancelled ?? false) {
+      throw const ChatServiceException.cancelled();
+    }
 
     final text = message.toLowerCase();
 

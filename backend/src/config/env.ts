@@ -10,6 +10,11 @@ const EnvSchema = z.object({
    */
   GEMMA_SYSTEM_INSTRUCTION_MODE: z.enum(['native', 'inline']).default('native'),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  /** Overall deadline for one reply, across attempts. */
+  AI_ATTEMPT_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
+  /** Gemma tries per reply (first try included) for 429/5xx/hung calls. */
+  AI_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+  AI_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(0).default(500),
   AI_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.9),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(1024),
   CLASSIFIER_TIMEOUT_MS: z.coerce.number().int().positive().default(3_000),

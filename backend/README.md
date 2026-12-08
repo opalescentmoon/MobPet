@@ -122,6 +122,10 @@ timeout and turns any failure into `AIServiceError` (`timeout`, `provider` or
 
 ## API
 
+### Idempotency (`Idempotency-Key` header)
+
+The app sends one `Idempotency-Key` per message submission (8-128 chars of `A-Za-z0-9_-`) and reuses it on every automatic retry. While the first request is running, retries wait for it instead of starting another Gemma generation; after it finishes, retries get the stored reply (`Idempotent-Replayed: true`). Failures are not stored, so a retry after an error generates again. The same key with a different body returns `409 IDEMPOTENCY_KEY_REUSED`. Results are kept in memory for 10 minutes (single process). Without the header the endpoint behaves as before.
+
 ### `POST /api/chat`
 
 Request:

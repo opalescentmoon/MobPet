@@ -1,6 +1,7 @@
 import { GoogleGenAI, type Content } from '@google/genai';
 
 import type { AIContext, ChatTurn } from '../../types/chat.types.js';
+import type { ChatLogger } from '../chat.service.js';
 import { AIServiceError, type AIService } from './ai.service.js';
 
 export interface GemmaServiceOptions {
@@ -11,7 +12,20 @@ export interface GemmaServiceOptions {
   maxOutputTokens: number;
   /** See GEMMA_SYSTEM_INSTRUCTION_MODE in .env.example. */
   systemInstructionMode: 'native' | 'inline';
+  /** Diagnostics only: never receives keys, prompts or message text. */
+  logger?: ChatLogger;
+  /** Per-attempt limit (defaults to `timeoutMs`). `timeoutMs` stays the overall deadline. */
+  attemptTimeoutMs?: number;
+  /** Tries per reply, including the first (default 1 = no retry). */
+  maxAttempts?: number;
+  /** First wait between attempts; doubles each time, plus jitter. */
+  retryBaseDelayMs?: number;
 }
+
+/** Provider statuses that are temporary (503 = "high demand", 429 = rate limit). */
+const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
+/** Don't start another attempt with less than this left of the deadline. */
+const MIN_ATTEMPT_MS = 2000;
 
 /**
  * Gemma via the Google Gen AI SDK (Gemini API).
@@ -29,14 +43,45 @@ export class GemmaService implements AIService {
   readonly #options: Omit<GemmaServiceOptions, 'apiKey'>;
   readonly #redact: (text: string) => string;
 
-  constructor({ apiKey, ...options }: GemmaServiceOptions) {
+  readonly #logger: ChatLogger;
+
+  constructor({ apiKey, logger, ...options }: GemmaServiceOptions) {
     this.#client = new GoogleGenAI({ apiKey });
+    this.#logger = logger ?? { info: () => {} };
     this.#options = options;
     this.#redact = (text) => text.split(apiKey).join('[REDACTED]');
   }
 
-  async generateReply(context: AIContext): Promise<string> {
-    const { model, timeoutMs, temperature, maxOutputTokens, systemInstructionMode } = this.#options;
+async generateReply(context: AIContext, requestId = 'n/a'): Promise<string> {
+    const { timeoutMs, attemptTimeoutMs = timeoutMs, maxAttempts = 1, retryBaseDelayMs = 500 } = this.#options;
+    const deadline = Date.now() + timeoutMs;
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.#attempt(context, requestId, attempt, Math.max(1, Math.min(attemptTimeoutMs, deadline - Date.now())));
+      } catch (error) {
+        const wait = retryBaseDelayMs * 2 ** (attempt - 1) * (1 + Math.random() * 0.25);
+        if (
+          !isTransient(error) ||
+          attempt >= maxAttempts ||
+          Date.now() + wait + Math.min(MIN_ATTEMPT_MS, attemptTimeoutMs) > deadline
+        ) {
+          throw error;
+        }
+        // Same user message, no text produced yet: safe to ask again.
+        this.#logger.info('gemma.retrying', { requestId, attempt, waitMs: Math.round(wait) });
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
+  }
+
+    async #attempt(
+    context: AIContext,
+    requestId: string,
+    attempt: number,
+    timeoutMs: number,
+  ): Promise<string> {
+    const { model, temperature, maxOutputTokens, systemInstructionMode } = this.#options;
     const inline = systemInstructionMode === 'inline';
 
     const finalParts = inline
@@ -60,6 +105,19 @@ export class GemmaService implements AIService {
     }
 
     const controller = new AbortController();
+    const started = Date.now();
+    this.#logger.info('gemma.request_started', {
+      requestId,
+      attempt,
+      model,
+      mode: systemInstructionMode,
+      turns: contents.length,
+      systemChars: context.systemInstruction.length,
+      historyChars: context.history.reduce((n, t) => n + t.content.length, 0),
+      messageChars: context.userMessage.length,
+      maxOutputTokens,
+      timeoutMs,
+    });
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
@@ -75,6 +133,16 @@ export class GemmaService implements AIService {
       });
 
       const text = response.text?.trim();
+      this.#logger.info('gemma.response_received', {
+        requestId,
+        attempt,
+        ms: Date.now() - started,
+        finishReason: response.candidates?.[0]?.finishReason,
+        promptTokens: response.usageMetadata?.promptTokenCount,
+        outputTokens: response.usageMetadata?.candidatesTokenCount,
+        thoughtTokens: response.usageMetadata?.thoughtsTokenCount,
+        textChars: text?.length ?? 0,
+      });
       if (!text) {
         throw new AIServiceError('empty_response', 'The model returned no text', {
           cause: { finishReason: response.candidates?.[0]?.finishReason, promptFeedback: response.promptFeedback },
@@ -84,11 +152,23 @@ export class GemmaService implements AIService {
     } catch (error) {
       if (error instanceof AIServiceError) throw error;
       // Keep only a redacted summary of the SDK error for server logs.
+      const status = (error as { status?: unknown } | null)?.status;
+      this.#logger.info('gemma.request_failed', {
+        requestId,
+        attempt,
+        ms: Date.now() - started,
+        aborted: controller.signal.aborted,
+        httpStatus: typeof status === 'number' ? status : undefined,
+        error: this.#redact(error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(0, 300),
+      });
       const cause = new Error(this.#redact(error instanceof Error ? `${error.name}: ${error.message}` : String(error)));
       if (controller.signal.aborted) {
         throw new AIServiceError('timeout', `Model did not respond within ${timeoutMs}ms`, { cause });
       }
-      throw new AIServiceError('provider', 'Model request failed', { cause });
+      throw new AIServiceError('provider', 'Model request failed', {
+        cause,
+        ...(typeof status === 'number' ? { httpStatus: status } : {}),
+      });
     } finally {
       clearTimeout(timer);
     }
@@ -108,4 +188,12 @@ function toContents(history: ChatTurn[]): Content[] {
     }
   }
   return contents;
+}
+
+/** A failure that says nothing about the request itself, so asking again can work. */
+function isTransient(error: unknown): boolean {
+  if (!(error instanceof AIServiceError)) return false;
+  if (error.kind === 'timeout') return true;
+  if (error.kind !== 'provider') return false;
+  return error.httpStatus === undefined || RETRYABLE_STATUS.has(error.httpStatus);
 }

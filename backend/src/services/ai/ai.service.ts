@@ -6,7 +6,7 @@ import type { AIContext } from '../../types/chat.types.js';
  * passing a different implementation to createApp().
  */
 export interface AIService {
-  generateReply(context: AIContext): Promise<string>;
+  generateReply(context: AIContext, requestId?: string): Promise<string>;
 }
 
 export type AIErrorKind = 'timeout' | 'provider' | 'empty_response';
@@ -16,12 +16,16 @@ export type AIErrorKind = 'timeout' | 'provider' | 'empty_response';
  * never sent to the client.
  */
 export class AIServiceError extends Error {
+  /** HTTP status the provider answered with, when there was one. */
+  readonly httpStatus: number | undefined;
+
   constructor(
     readonly kind: AIErrorKind,
     message: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; httpStatus?: number },
   ) {
-    super(message, options);
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
+    this.httpStatus = options?.httpStatus;
     this.name = 'AIServiceError';
   }
 }

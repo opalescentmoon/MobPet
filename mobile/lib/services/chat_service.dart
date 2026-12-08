@@ -1,6 +1,7 @@
 import '../models/character.dart';
 import '../models/chat_message.dart';
 import '../models/safety_info.dart';
+import 'cancel_signal.dart';
 
 /// The companion's reply to one user message.
 ///
@@ -27,6 +28,27 @@ enum ChatErrorKind {
 
   /// The response didn't match the API contract.
   invalidResponse,
+
+  /// The user cancelled this submission. Not an error.
+  cancelled,
+}
+
+/// Reported before each automatic retry wait.
+class RetryEvent {
+  const RetryEvent({
+    required this.retryNumber,
+    required this.delay,
+    required this.error,
+  });
+
+  /// 1 for the first retry, 2 for the second, ...
+  final int retryNumber;
+
+  /// How long the service will wait before trying again.
+  final Duration delay;
+
+  /// The transient failure that caused the retry.
+  final ChatServiceException error;
 }
 
 /// Thrown when no reply could be produced.
@@ -37,7 +59,11 @@ class ChatServiceException implements Exception {
     this.code,
     this.statusCode,
     this.supportFallback,
+    this.retryAfter,
   });
+
+  const ChatServiceException.cancelled()
+      : this(ChatErrorKind.cancelled, message: 'Request cancelled.');
 
   final ChatErrorKind kind;
   final String message;
@@ -49,6 +75,9 @@ class ChatServiceException implements Exception {
   /// Sent by the backend when the AI failed on a safety-sensitive message,
   /// so the app can still show support resources.
   final SupportFallback? supportFallback;
+
+  /// Server-requested wait (`Retry-After` header), when present.
+  final Duration? retryAfter;
 
   @override
   String toString() =>
@@ -76,9 +105,18 @@ class SupportFallback {
 abstract interface class ChatService {
   /// [message] is sent exactly as given. [history] holds earlier
   /// user/assistant turns, oldest first, not including [message].
+  ///
+  /// [requestId] identifies this submission; every retry of it must carry
+  /// the same id so the backend can deduplicate. [cancel] stops the request
+  /// (and any retry wait): the future then fails with
+  /// [ChatErrorKind.cancelled] and a late reply is never returned.
+  /// [onRetry] is called before each automatic retry wait.
   Future<ChatReply> sendMessage({
     required Character character,
     required String message,
     required List<ChatMessage> history,
+    String? requestId,
+    CancelSignal? cancel,
+    void Function(RetryEvent event)? onRetry,
   });
 }
