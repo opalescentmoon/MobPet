@@ -1,15 +1,44 @@
-import { serve } from '@hono/node-server'
-import { Hono } from 'hono'
+import 'dotenv/config';
 
-const app = new Hono()
+import { serve } from '@hono/node-server';
 
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
-})
+import { createApp } from './app.js';
+import { listUnverifiedContacts } from './config/crisis-contacts.js';
+import { loadConfig } from './config/env.js';
+import { GemmaService } from './services/ai/gemma.service.js';
+import { PlaceholderMessageClassifier } from './services/message-classifier.service.js';
 
-serve({
-  fetch: app.fetch,
-  port: 3000
-}, (info) => {
-  console.log(`Server is running on http://localhost:${info.port}`)
-})
+let config;
+try {
+  config = loadConfig();
+} catch (error) {
+  console.error((error as Error).message);
+  console.error('Copy .env.example to .env and fill in the values.');
+  process.exit(1);
+}
+
+const unverified = listUnverifiedContacts();
+if (unverified.length) {
+  console.warn(`WARNING: unverified crisis contacts (verify before production): ${unverified.join(', ')}`);
+}
+console.warn('WARNING: using the PLACEHOLDER message classifier. It is not production moderation.');
+
+const app = createApp({
+  ai: new GemmaService({
+    apiKey: config.GEMMA_API_KEY,
+    model: config.GEMMA_MODEL,
+    timeoutMs: config.AI_TIMEOUT_MS,
+    temperature: config.AI_TEMPERATURE,
+    maxOutputTokens: config.AI_MAX_OUTPUT_TOKENS,
+    systemInstructionMode: config.GEMMA_SYSTEM_INSTRUCTION_MODE,
+  }),
+  classifier: new PlaceholderMessageClassifier(),
+  historyLimit: config.HISTORY_LIMIT,
+  classifierTimeoutMs: config.CLASSIFIER_TIMEOUT_MS,
+  crisisDefaultLocale: config.CRISIS_DEFAULT_LOCALE,
+  logger: { info: (event, data) => console.log(event, JSON.stringify(data)) },
+});
+
+serve({ fetch: app.fetch, port: config.PORT }, (info) => {
+  console.log(`Server is running on http://localhost:${info.port} (model: ${config.GEMMA_MODEL})`);
+});
