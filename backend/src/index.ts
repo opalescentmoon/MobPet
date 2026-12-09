@@ -1,10 +1,12 @@
 import 'dotenv/config';
 
+import { networkInterfaces } from 'node:os';
+
 import { serve } from '@hono/node-server';
 
 import { createApp } from './app.js';
 import { listUnverifiedContacts } from './config/crisis-contacts.js';
-import { loadConfig } from './config/env.js';
+import { ignoredLegacyVariables, loadConfig } from './config/env.js';
 import { GemmaService } from './services/ai/gemma.service.js';
 import { PlaceholderMessageClassifier } from './services/message-classifier.service.js';
 
@@ -15,6 +17,10 @@ try {
   console.error((error as Error).message);
   console.error('Copy .env.example to .env and fill in the values.');
   process.exit(1);
+}
+
+for (const name of ignoredLegacyVariables()) {
+  console.warn(`WARNING: ${name} is no longer read. Set GEMINI_MODEL instead (using ${config.GEMINI_MODEL}).`);
 }
 
 const unverified = listUnverifiedContacts();
@@ -35,15 +41,15 @@ const logger = {
 
 const app = createApp({
   ai: new GemmaService({
-    apiKey: config.GEMMA_API_KEY,
-    model: config.GEMMA_MODEL,
+    apiKey: config.GEMINI_API_KEY,
+    model: config.GEMINI_MODEL,
     timeoutMs: config.AI_TIMEOUT_MS,
     attemptTimeoutMs: config.AI_ATTEMPT_TIMEOUT_MS,
     maxAttempts: config.AI_MAX_ATTEMPTS,
     retryBaseDelayMs: config.AI_RETRY_BASE_DELAY_MS,
     temperature: config.AI_TEMPERATURE,
     maxOutputTokens: config.AI_MAX_OUTPUT_TOKENS,
-    systemInstructionMode: config.GEMMA_SYSTEM_INSTRUCTION_MODE,
+    systemInstructionMode: config.GEMINI_SYSTEM_INSTRUCTION_MODE,
     logger,
   }),
   classifier: new PlaceholderMessageClassifier(),
@@ -54,6 +60,27 @@ const app = createApp({
   logger,
 });
 
-serve({ fetch: app.fetch, port: config.PORT }, (info) => {
-  console.log(`Server is running on http://localhost:${info.port} (model: ${config.GEMMA_MODEL})`);
+const server = serve({ fetch: app.fetch, port: config.PORT, hostname: config.HOST }, (info) => {
+  console.log(`Server is running on http://${config.HOST}:${info.port} (model: ${config.GEMINI_MODEL})`);
+  console.log(`  health:           curl http://127.0.0.1:${info.port}/health`);
+  console.log(`  Android emulator: --dart-define=CHAT_API_BASE_URL=http://10.0.2.2:${info.port}`);
+  if (config.HOST === '0.0.0.0' || config.HOST === '::') {
+    const lan = Object.values(networkInterfaces())
+      .flat()
+      .filter((a) => a && a.family === 'IPv4' && !a.internal)
+      .map((a) => `http://${a!.address}:${info.port}`);
+    console.log(`  physical device (same Wi-Fi): ${lan.join(', ') || '(no LAN address found)'}`);
+    console.warn('  WARNING: listening on all interfaces. Use only on a trusted network.');
+  } else {
+    console.log('  physical device: not reachable (HOST is loopback). Set HOST=0.0.0.0 on a trusted LAN.');
+  }
+});
+
+server.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${config.PORT} on ${config.HOST} is already in use. Stop the other process or set PORT.`);
+  } else {
+    console.error(`Server failed to start: ${error.code ?? ''} ${error.message}`);
+  }
+  process.exit(1);
 });

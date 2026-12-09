@@ -61,7 +61,10 @@ export function createApp(deps: AppDependencies) {
     logger.info('http.sent', { requestId, clientRequestId, status: c.res.status, ms: Date.now() - started });
   });
 
-  app.get('/health', (c) => c.json({ ok: true }));
+  const startedAt = Date.now();
+  app.get('/health', (c) =>
+    c.json({ ok: true, service: 'mobpet-backend', uptimeS: Math.round((Date.now() - startedAt) / 1000) }),
+  );
   app.route('/api/chat', createChatRoutes(chatService));
 
   app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Not found.'), 404));

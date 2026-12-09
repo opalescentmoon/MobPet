@@ -8,7 +8,7 @@ the AI context from the character profile, and gets a reply from Gemma.
 
 ```sh
 npm install
-cp .env.example .env     # then set GEMMA_API_KEY
+cp .env.example .env     # then set GEMINI_API_KEY
 npm run dev              # http://localhost:3000
 ```
 
@@ -24,12 +24,12 @@ The server refuses to start if a required variable is missing or invalid, and
 it prints only the variable *names*. All settings are documented in
 `.env.example`.
 
-**API key:** `GEMMA_API_KEY` is read only on the server, sent to Google in a
+**API key:** `GEMINI_API_KEY` (legacy `GEMMA_API_KEY` also accepted) is read only on the server, sent to Google in a
 request header, scrubbed from error logs, and never included in a response.
 The Flutter app never needs it.
 
 **Model:** the default is `gemma-4-31b-it`. If a model rejects system
-instructions, set `GEMMA_SYSTEM_INSTRUCTION_MODE=inline`.
+instructions, set `GEMINI_SYSTEM_INSTRUCTION_MODE=inline`.
 
 ## Message-processing flow
 
@@ -213,7 +213,18 @@ The logs record ids, categories and timings, never message text.
 
 ### `GET /health`
 
-`{ "ok": true }`
+`{ "ok": true, "service": "mobpet-backend", "uptimeS": 12 }`
+
+### Reaching the backend from the app
+
+The server listens on `HOST` (default `127.0.0.1`) and `PORT` (default 3000).
+
+- Android emulator: `--dart-define=CHAT_API_BASE_URL=http://10.0.2.2:3000`
+  (10.0.2.2 is the host's loopback, so the default `HOST` is enough).
+- Physical phone: set `HOST=0.0.0.0` (trusted Wi-Fi only) and use the LAN
+  URL printed at startup. `10.0.2.2` does not work on a real device.
+- Debug builds allow cleartext HTTP (`android/app/src/debug/AndroidManifest.xml`);
+  release builds don't. Use HTTPS in production.
 
 ## Layout
 

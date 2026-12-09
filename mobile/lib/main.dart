@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'models/character.dart';
 import 'pages/chat.dart';
 import 'services/api_chat_service.dart';
+import 'services/chat_log.dart';
 import 'services/chat_service.dart';
 import 'services/mock_chat_service.dart';
 import 'services/retrying_chat_service.dart';
@@ -32,11 +36,18 @@ const demoCharacter = Character(
   userNickname: 'Bun',
 );
 
-ChatService createChatService() => chatApiBaseUrl.isEmpty
-    ? MockChatService()
-    : RetryingChatService(
-        ApiChatService(baseUrl: chatApiBaseUrl, locale: chatLocale),
-      );
+ChatService createChatService() {
+  if (chatApiBaseUrl.isEmpty) {
+    chatLog('config', {'service': 'mock', 'note': 'CHAT_API_BASE_URL not set'});
+    return MockChatService();
+  }
+  final api = ApiChatService(baseUrl: chatApiBaseUrl, locale: chatLocale);
+  chatLog('config', {'service': 'api', 'baseUrl': chatApiBaseUrl});
+  // Debug builds check reachability at startup, so a wrong base URL or a
+  // stopped backend shows up in the log before the first message.
+  if (kDebugMode) unawaited(api.checkHealth());
+  return RetryingChatService(api);
+}
 
 class MobPetApp extends StatelessWidget {
   const MobPetApp({super.key});

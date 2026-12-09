@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -243,5 +244,63 @@ void main() {
           timeout: const Duration(seconds: 1), requestOptions: options);
       expect((await sendExpectingError('hi')).kind, ChatErrorKind.timeout);
     });
+  });
+
+  group('transport diagnostics', () {
+    DioException wrap(Object? error, DioExceptionType type) =>
+        DioException(
+            requestOptions: RequestOptions(path: '/api/chat'),
+            error: error,
+            type: type);
+
+    test('connection refused', () {
+      final f = ApiChatService.describeTransportError(wrap(
+          const SocketException('Connection refused',
+              osError: OSError('Connection refused', 111), port: 3000),
+          DioExceptionType.connectionError));
+      expect(f['reason'], 'connection_refused');
+      expect(f['cause'], SocketException);
+      expect(f['osError'], contains('errno 111'));
+      expect(f['port'], 3000);
+    });
+
+    test('host unreachable', () {
+      final f = ApiChatService.describeTransportError(wrap(
+          const SocketException('x',
+              osError: OSError('No route to host', 113)),
+          DioExceptionType.connectionError));
+      expect(f['reason'], 'host_unreachable');
+    });
+
+    test('DNS failure', () {
+      final f = ApiChatService.describeTransportError(wrap(
+          const SocketException("Failed host lookup: 'backend.invalid'"),
+          DioExceptionType.connectionError));
+      expect(f['reason'], 'dns_failure');
+    });
+
+    test('connect timeout without inner error is explained, not "Null"',
+        () {
+      final f = ApiChatService.describeTransportError(
+          wrap(null, DioExceptionType.connectionTimeout));
+      expect(f['reason'], 'connect_timeout');
+      expect(f['cause'], 'none');
+      expect(f['hint'], contains('10.0.2.2'));
+    });
+
+    test('logs contain no request headers or body', () {
+      final f = ApiChatService.describeTransportError(
+          wrap(null, DioExceptionType.connectionTimeout));
+      expect(f.toString().toLowerCase(), isNot(contains('idempotency')));
+      expect(f.toString().toLowerCase(), isNot(contains('authorization')));
+    });
+  });
+
+  test('checkHealth reports reachability', () async {
+    adapter.handler = (_) async => FakeAdapter.json({'ok': true});
+    expect(await service.checkHealth(), isTrue);
+    adapter.handler = (o) async => throw DioException.connectionError(
+        requestOptions: o, reason: 'refused');
+    expect(await service.checkHealth(), isFalse);
   });
 }

@@ -10,7 +10,7 @@ export interface GemmaServiceOptions {
   timeoutMs: number;
   temperature: number;
   maxOutputTokens: number;
-  /** See GEMMA_SYSTEM_INSTRUCTION_MODE in .env.example. */
+  /** See GEMINI_SYSTEM_INSTRUCTION_MODE in .env.example. */
   systemInstructionMode: 'native' | 'inline';
   /** Diagnostics only: never receives keys, prompts or message text. */
   logger?: ChatLogger;
@@ -28,7 +28,8 @@ const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
 const MIN_ATTEMPT_MS = 2000;
 
 /**
- * Gemma via the Google Gen AI SDK (Gemini API).
+ * Gemini API (gemini-3.5-flash-lite by default; Gemma ids also work) via the
+ * official Google Gen AI SDK. The file keeps its historical name.
  *
  * Mapping:
  * - instructions  -> `systemInstruction` (native) or a separate first text

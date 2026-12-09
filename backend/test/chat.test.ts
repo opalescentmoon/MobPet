@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { createApp } from '../src/app.js';
-import { loadConfig } from '../src/config/env.js';
+import { ignoredLegacyVariables, loadConfig } from '../src/config/env.js';
 import { AIServiceError, type AIService } from '../src/services/ai/ai.service.js';
 import { PlaceholderMessageClassifier } from '../src/services/message-classifier.service.js';
 import type { AIContext, ChatRequest } from '../src/types/chat.types.js';
@@ -366,14 +366,44 @@ describe('safety metadata', () => {
 });
 
 describe('config', () => {
-  it('requires GEMMA_API_KEY and never echoes values', () => {
-    assert.throws(() => loadConfig({}), /GEMMA_API_KEY/);
+  it('requires GEMINI_API_KEY and never echoes values', () => {
+    assert.throws(() => loadConfig({}), /GEMINI_API_KEY/);
     assert.throws(
-      () => loadConfig({ GEMMA_API_KEY: FAKE_KEY, PORT: 'abc' }),
+      () => loadConfig({ GEMINI_API_KEY: FAKE_KEY, PORT: 'abc' }),
       (err: Error) => !err.message.includes(FAKE_KEY),
     );
-    const config = loadConfig({ GEMMA_API_KEY: FAKE_KEY });
-    assert.equal(config.GEMMA_MODEL, 'gemma-4-31b-it');
+    const config = loadConfig({ GEMINI_API_KEY: FAKE_KEY });
+    assert.equal(config.GEMINI_MODEL, 'gemini-3.5-flash-lite');
+    assert.equal(config.AI_MAX_OUTPUT_TOKENS, 500);
     assert.equal(config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS, false, 'production-safe default');
+  });
+
+  it('accepts legacy GEMMA_API_KEY but never the legacy GEMMA_MODEL', () => {
+    const config = loadConfig({ GEMMA_API_KEY: FAKE_KEY, GEMMA_MODEL: 'gemma-4-26b-a4b-it' });
+    assert.equal(config.GEMINI_API_KEY, FAKE_KEY);
+    assert.equal(config.GEMINI_MODEL, 'gemini-3.5-flash-lite');
+    assert.deepEqual(ignoredLegacyVariables({ GEMMA_MODEL: 'x' }), ['GEMMA_MODEL']);
+  });
+});
+
+describe('GET /health', () => {
+  it('confirms the backend is running', async () => {
+    const app = createApp({
+      ai: new RecordingAI(),
+      classifier: new PlaceholderMessageClassifier(),
+      historyLimit: 20,
+      classifierTimeoutMs: 200,
+      crisisDefaultLocale: 'id',
+      includeUnverifiedCrisisContacts: true,
+    });
+    const res = await app.request('/health');
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.ok, true);
+    assert.equal(json.service, 'mobpet-backend');
+  });
+
+  it('HOST defaults to loopback', () => {
+    assert.equal(loadConfig({ GEMINI_API_KEY: FAKE_KEY }).HOST, '127.0.0.1');
   });
 });

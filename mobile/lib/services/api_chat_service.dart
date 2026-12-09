@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show HttpDate;
+import 'dart:io' show HandshakeException, HttpDate, SocketException;
 
 import 'package:dio/dio.dart';
 
@@ -123,7 +123,7 @@ class ApiChatService implements ChatService {
         'type': e.type.name,
         'ms': clock.elapsedMilliseconds,
         'baseUrl': host,
-        'error': e.error.runtimeType,
+        ...describeTransportError(e),
       });
       throw _fromDioException(e);
     }
@@ -154,6 +154,85 @@ class ApiChatService implements ChatService {
       });
       rethrow;
     }
+  }
+
+  /// Debug aid: `GET /health`, logged as `chat.health_ok` or
+  /// `chat.health_failed` with the transport reason. Never throws.
+  Future<bool> checkHealth() async {
+    final clock = Stopwatch()..start();
+    try {
+      final response = await _dio.get<String>('/health');
+      final ok = response.statusCode == 200;
+      chatLog(ok ? 'health_ok' : 'health_failed', {
+        'baseUrl': _dio.options.baseUrl,
+        'status': response.statusCode,
+        'ms': clock.elapsedMilliseconds,
+      });
+      return ok;
+    } on DioException catch (e) {
+      chatLog('health_failed', {
+        'baseUrl': _dio.options.baseUrl,
+        'type': e.type.name,
+        'ms': clock.elapsedMilliseconds,
+        ...describeTransportError(e),
+      });
+      return false;
+    }
+  }
+
+  /// Log fields explaining a transport failure: a short `reason`, the
+  /// underlying exception, OS error and the address that was dialled.
+  /// Contains no headers, body or credentials.
+  static Map<String, Object?> describeTransportError(DioException e) {
+    final inner = e.error;
+    final fields = <String, Object?>{
+      'cause': inner?.runtimeType ?? 'none',
+    };
+    String reason;
+    if (inner is SocketException) {
+      final os = inner.osError;
+      final code = os?.errorCode;
+      final text = '${inner.message} ${os?.message ?? ''}'.toLowerCase();
+      fields['osError'] = os == null ? null : '"${os.message}" (errno $code)';
+      fields['address'] = inner.address?.address;
+      fields['port'] = inner.port;
+      // errno: Linux/Android 111 refused, 101 net unreachable, 113 host
+      // unreachable; macOS/iOS 61, 51, 65.
+      if (code == 111 || code == 61 || text.contains('refused')) {
+        reason = 'connection_refused';
+      } else if (code == 101 || code == 113 || code == 51 || code == 65 ||
+          text.contains('unreachable')) {
+        reason = 'host_unreachable';
+      } else if (text.contains('host lookup') ||
+          text.contains('nodename nor servname')) {
+        reason = 'dns_failure';
+      } else if (text.contains('timed out')) {
+        reason = 'connect_timeout';
+      } else {
+        reason = 'socket_error';
+      }
+      fields['detail'] = '"${inner.message}"';
+    } else if (inner is HandshakeException) {
+      reason = 'tls_handshake_failed';
+      fields['detail'] = '"${inner.message}"';
+    } else {
+      reason = switch (e.type) {
+        DioExceptionType.connectionTimeout => 'connect_timeout',
+        DioExceptionType.sendTimeout => 'send_timeout',
+        DioExceptionType.receiveTimeout => 'receive_timeout',
+        DioExceptionType.connectionError => 'connection_error',
+        DioExceptionType.badCertificate => 'bad_certificate',
+        _ => 'transport_error',
+      };
+      if (e.message != null) fields['detail'] = '"${e.message}"';
+      if (inner != null) fields['detail'] = '"$inner"';
+    }
+    if (reason == 'connect_timeout') {
+      fields['hint'] = '"No TCP connection within the connect timeout: is the '
+          'backend running and listening on this host/port? 10.0.2.2 works '
+          'only from the Android emulator."';
+    }
+    return {'reason': reason, ...fields};
   }
 
   /// `Retry-After` as delta-seconds or an HTTP date.

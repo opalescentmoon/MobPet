@@ -1,14 +1,20 @@
 import { z } from 'zod';
 
 const EnvSchema = z.object({
-  GEMMA_API_KEY: z.string().min(1, 'GEMMA_API_KEY is required'),
-  GEMMA_MODEL: z.string().min(1).default('gemma-4-31b-it'),
+  /** Gemini API key (Google AI Studio). `GEMMA_API_KEY` is accepted as a legacy alias. */
+  GEMINI_API_KEY: z.string().min(1, 'GEMINI_API_KEY is required'),
+  /**
+   * Model id on the Gemini API. The legacy GEMMA_MODEL is deliberately NOT
+   * read: gemma-4-* models answered 503 "high demand" or hung on most calls,
+   * while gemini-3.5-flash-lite answers in ~1s.
+   */
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   /**
    * `native`: send instructions through the API's systemInstruction field.
    * `inline`: send them as a separate text part in the final user turn,
    * for models that reject systemInstruction.
    */
-  GEMMA_SYSTEM_INSTRUCTION_MODE: z.enum(['native', 'inline']).default('native'),
+  GEMINI_SYSTEM_INSTRUCTION_MODE: z.enum(['native', 'inline']).default('native'),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   /** Overall deadline for one reply, across attempts. */
   AI_ATTEMPT_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
@@ -16,7 +22,7 @@ const EnvSchema = z.object({
   AI_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
   AI_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(0).default(500),
   AI_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.9),
-  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(1024),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(500),
   CLASSIFIER_TIMEOUT_MS: z.coerce.number().int().positive().default(3_000),
   /** Most recent turns forwarded to the model. */
   HISTORY_LIMIT: z.coerce.number().int().min(0).max(100).default(20),
@@ -30,6 +36,12 @@ const EnvSchema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   PORT: z.coerce.number().int().positive().default(3000),
+  /**
+   * Interface to listen on. 127.0.0.1 (default) is enough for the Android
+   * emulator, whose 10.0.2.2 maps to the host's loopback. Use 0.0.0.0 only
+   * to test from a physical device on a trusted LAN.
+   */
+  HOST: z.string().min(1).default('127.0.0.1'),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;
@@ -38,8 +50,17 @@ export type AppConfig = z.infer<typeof EnvSchema>;
  * Reads and validates configuration. Throws a message listing the missing or
  * invalid variable names only, never their values.
  */
+/** Legacy variables that are no longer read; reported at startup. */
+export function ignoredLegacyVariables(source: NodeJS.ProcessEnv = process.env): string[] {
+  return source.GEMMA_MODEL && !source.GEMINI_MODEL ? ['GEMMA_MODEL'] : [];
+}
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
-  const result = EnvSchema.safeParse(source);
+  const result = EnvSchema.safeParse({
+    ...source,
+    GEMINI_API_KEY: source.GEMINI_API_KEY || source.GEMMA_API_KEY,
+    GEMINI_SYSTEM_INSTRUCTION_MODE: source.GEMINI_SYSTEM_INSTRUCTION_MODE || source.GEMMA_SYSTEM_INSTRUCTION_MODE,
+  });
   if (!result.success) {
     const problems = result.error.issues
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
