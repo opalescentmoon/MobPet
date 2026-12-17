@@ -1,0 +1,109 @@
+[
+  {
+    "id": "column.public.GenerationRequest.leaseToken",
+    "label": "Add column \"leaseToken\" to \"GenerationRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "leaseToken",
+        "table": "GenerationRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"leaseToken\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "GenerationRequest",
+          "leaseToken"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"leaseToken\" on \"GenerationRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"leaseToken\"",
+        "sql": "ALTER TABLE \"public\".\"GenerationRequest\" ADD COLUMN \"leaseToken\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"leaseToken\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "GenerationRequest",
+          "leaseToken"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"leaseToken\" on \"GenerationRequest\""
+        }
+      },
+      {
+        "description": "verify column \"leaseToken\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "GenerationRequest",
+          "leaseToken",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.GenerationRequest.generation_processing_has_token_34d9aa1d",
+    "label": "Add check constraint \"generation_processing_has_token_34d9aa1d\" on \"GenerationRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "generation_processing_has_token_34d9aa1d",
+        "table": "GenerationRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"generation_processing_has_token_34d9aa1d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "generation_processing_has_token_34d9aa1d",
+          "public",
+          "\"public\".\"GenerationRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"generation_processing_has_token_34d9aa1d\" on \"GenerationRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"generation_processing_has_token_34d9aa1d\"",
+        "sql": "ALTER TABLE \"public\".\"GenerationRequest\" ADD CONSTRAINT \"generation_processing_has_token_34d9aa1d\" CHECK (\"status\" <> 'PROCESSING' OR \"leaseToken\" IS NOT NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"generation_processing_has_token_34d9aa1d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "generation_processing_has_token_34d9aa1d",
+          "public",
+          "\"public\".\"GenerationRequest\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

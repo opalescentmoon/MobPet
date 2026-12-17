@@ -1,0 +1,175 @@
+[
+  {
+    "id": "renameColumn.User.passwordResetLockedAt",
+    "label": "Rename column \"User\".\"passwordResetLockedAt\" to \"passwordResetLockedUntil\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "passwordResetLockedUntil",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"passwordResetLockedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "passwordResetLockedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"passwordResetLockedAt\" on \"User\""
+        }
+      },
+      {
+        "description": "ensure column \"passwordResetLockedUntil\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "passwordResetLockedUntil"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"passwordResetLockedUntil\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename column \"passwordResetLockedAt\" to \"passwordResetLockedUntil\"",
+        "sql": "ALTER TABLE \"public\".\"User\" RENAME COLUMN \"passwordResetLockedAt\" TO \"passwordResetLockedUntil\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"passwordResetLockedUntil\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "passwordResetLockedUntil"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"passwordResetLockedUntil\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"passwordResetLockedAt\" no longer exists",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "passwordResetLockedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"passwordResetLockedAt\" on \"User\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.User.user_reset_locked_after_5_83c97e83",
+    "label": "Drop check constraint \"user_reset_locked_after_5_83c97e83\" on \"User\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_reset_locked_after_5_83c97e83",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_reset_locked_after_5_83c97e83\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_reset_locked_after_5_83c97e83",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"user_reset_locked_after_5_83c97e83\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"user_reset_locked_after_5_83c97e83\"",
+        "sql": "ALTER TABLE \"public\".\"User\" DROP CONSTRAINT \"user_reset_locked_after_5_83c97e83\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"user_reset_locked_after_5_83c97e83\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_reset_locked_after_5_83c97e83",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_reset_locked_after_5_83c97e83\" on \"User\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.user_reset_locked_after_5_5f934de7",
+    "label": "Add check constraint \"user_reset_locked_after_5_5f934de7\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_reset_locked_after_5_5f934de7",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_reset_locked_after_5_5f934de7\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_reset_locked_after_5_5f934de7",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_reset_locked_after_5_5f934de7\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"user_reset_locked_after_5_5f934de7\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"user_reset_locked_after_5_5f934de7\" CHECK (\"passwordResetFailedAttempts\" <= 5 OR \"passwordResetLockedUntil\" IS NOT NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"user_reset_locked_after_5_5f934de7\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "user_reset_locked_after_5_5f934de7",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

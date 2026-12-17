@@ -18,6 +18,27 @@ export interface AppDependencies {
   /** Development only: allow contacts not yet marked verified. */
   includeUnverifiedCrisisContacts: boolean;
   logger?: ChatLogger;
+  /**
+   * Optional database readiness probe (see checkDb in prisma/db.ts). Absent
+   * when DATABASE_URL is not configured; /health then reports
+   * "not_configured". The chat endpoint does not use the database yet.
+   */
+  database?: { isReady(): Promise<boolean> };
+}
+
+const DATABASE_PROBE_TIMEOUT_MS = 1_500;
+
+/** Never lets a hung database hold up /health: a slow answer counts as down. */
+async function probeDatabase(database: { isReady(): Promise<boolean> }): Promise<'up' | 'down'> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), DATABASE_PROBE_TIMEOUT_MS);
+  });
+  try {
+    return (await Promise.race([database.isReady().catch(() => false), timeout])) ? 'up' : 'down';
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -62,9 +83,12 @@ export function createApp(deps: AppDependencies) {
   });
 
   const startedAt = Date.now();
-  app.get('/health', (c) =>
-    c.json({ ok: true, service: 'mobpet-backend', uptimeS: Math.round((Date.now() - startedAt) / 1000) }),
-  );
+  // Liveness: always 200 while the process is up, so the app's connectivity
+  // check does not depend on the database. `database` is informational.
+  app.get('/health', async (c) => {
+    const database = deps.database ? await probeDatabase(deps.database) : 'not_configured';
+    return c.json({ ok: true, service: 'mobpet-backend', uptimeS: Math.round((Date.now() - startedAt) / 1000), database });
+  });
   app.route('/api/chat', createChatRoutes(chatService));
 
   app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Not found.'), 404));

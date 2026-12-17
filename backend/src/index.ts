@@ -8,6 +8,7 @@ import { createApp } from './app.js';
 import { listUnverifiedContacts } from './config/crisis-contacts.js';
 import { ignoredLegacyVariables, loadConfig } from './config/env.js';
 import { GemmaService } from './services/ai/gemma.service.js';
+import { checkDb, closeDb, getDb, hasDatabaseUrl } from './prisma/db.js';
 import { PlaceholderMessageClassifier } from './services/message-classifier.service.js';
 
 let config;
@@ -39,7 +40,19 @@ const logger = {
     console.log(new Date().toISOString(), event, JSON.stringify(data)),
 };
 
+// The database is optional for now: /api/chat is anonymous and keeps its own
+// in-memory idempotency store. When DATABASE_URL is set the pool is created
+// (lazily connecting) and /health reports whether it answers.
+const database = hasDatabaseUrl()
+  ? (() => {
+      const db = getDb();
+      return { isReady: () => checkDb(db) };
+    })()
+  : undefined;
+if (!database) console.log('DATABASE_URL is not set: running without a database.');
+
 const app = createApp({
+  database,
   ai: new GemmaService({
     apiKey: config.GEMINI_API_KEY,
     model: config.GEMINI_MODEL,
@@ -75,6 +88,22 @@ const server = serve({ fetch: app.fetch, port: config.PORT, hostname: config.HOS
     console.log('  physical device: not reachable (HOST is loopback). Set HOST=0.0.0.0 on a trusted LAN.');
   }
 });
+
+let shuttingDown = false;
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} received: shutting down.`);
+  server.close(() => {
+    closeDb()
+      .catch((error) => console.warn('Closing the database failed:', error instanceof Error ? error.message : error))
+      .finally(() => process.exit(0));
+  });
+  // In-flight chat calls can take up to the AI deadline; do not hang forever.
+  setTimeout(() => process.exit(0), 10_000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 server.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EADDRINUSE') {

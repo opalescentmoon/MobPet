@@ -1,0 +1,2977 @@
+[
+  {
+    "id": "dropConstraint.OutfitItem.OutfitItem_characterId_clothingItemId_fkey",
+    "label": "Drop constraint \"OutfitItem_characterId_clothingItemId_fkey\" on \"OutfitItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "OutfitItem_characterId_clothingItemId_fkey",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_characterId_clothingItemId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_characterId_clothingItemId_fkey",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OutfitItem_characterId_clothingItemId_fkey\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"OutfitItem_characterId_clothingItemId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" DROP CONSTRAINT \"OutfitItem_characterId_clothingItemId_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OutfitItem_characterId_clothingItemId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_characterId_clothingItemId_fkey",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_characterId_clothingItemId_fkey\" on \"OutfitItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.CharacterMemory.CharacterMemory_category_check_2a06f787",
+    "label": "Drop check constraint \"CharacterMemory_category_check_2a06f787\" on \"CharacterMemory\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "CharacterMemory_category_check_2a06f787",
+        "table": "CharacterMemory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CharacterMemory_category_check_2a06f787\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CharacterMemory_category_check_2a06f787",
+          "public",
+          "\"public\".\"CharacterMemory\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"CharacterMemory_category_check_2a06f787\" on \"CharacterMemory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"CharacterMemory_category_check_2a06f787\"",
+        "sql": "ALTER TABLE \"public\".\"CharacterMemory\" DROP CONSTRAINT \"CharacterMemory_category_check_2a06f787\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"CharacterMemory_category_check_2a06f787\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CharacterMemory_category_check_2a06f787",
+          "public",
+          "\"public\".\"CharacterMemory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"CharacterMemory_category_check_2a06f787\" on \"CharacterMemory\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.ClothingItem.ClothingItem_category_check_1be197ba",
+    "label": "Drop check constraint \"ClothingItem_category_check_1be197ba\" on \"ClothingItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ClothingItem_category_check_1be197ba",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ClothingItem_category_check_1be197ba\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_1be197ba",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"ClothingItem_category_check_1be197ba\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"ClothingItem_category_check_1be197ba\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP CONSTRAINT \"ClothingItem_category_check_1be197ba\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ClothingItem_category_check_1be197ba\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_1be197ba",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ClothingItem_category_check_1be197ba\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.ClothingItem.ClothingItem_rarity_check_e43fc6e6",
+    "label": "Drop check constraint \"ClothingItem_rarity_check_e43fc6e6\" on \"ClothingItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ClothingItem_rarity_check_e43fc6e6",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ClothingItem_rarity_check_e43fc6e6\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_rarity_check_e43fc6e6",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"ClothingItem_rarity_check_e43fc6e6\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"ClothingItem_rarity_check_e43fc6e6\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP CONSTRAINT \"ClothingItem_rarity_check_e43fc6e6\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ClothingItem_rarity_check_e43fc6e6\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_rarity_check_e43fc6e6",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ClothingItem_rarity_check_e43fc6e6\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.ClothingItem.clothing_price_non_negative_853b38e8",
+    "label": "Drop check constraint \"clothing_price_non_negative_853b38e8\" on \"ClothingItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "clothing_price_non_negative_853b38e8",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"clothing_price_non_negative_853b38e8\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "clothing_price_non_negative_853b38e8",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"clothing_price_non_negative_853b38e8\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"clothing_price_non_negative_853b38e8\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP CONSTRAINT \"clothing_price_non_negative_853b38e8\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"clothing_price_non_negative_853b38e8\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "clothing_price_non_negative_853b38e8",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"clothing_price_non_negative_853b38e8\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.ClothingItem.description",
+    "label": "Drop column \"description\" from \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "description",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"description\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "description"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"description\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"description\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP COLUMN \"description\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"description\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "description"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"description\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.ClothingItem.price",
+    "label": "Drop column \"price\" from \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "price",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"price\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "price"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"price\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"price\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP COLUMN \"price\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"price\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "price"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"price\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.ClothingItem.rarity",
+    "label": "Drop column \"rarity\" from \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "rarity",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"rarity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "rarity"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"rarity\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"rarity\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP COLUMN \"rarity\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"rarity\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "rarity"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"rarity\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.ClothingItem.ClothingItem_category_isAvailable_idx_df92d2c4",
+    "label": "Drop index \"ClothingItem_category_isAvailable_idx_df92d2c4\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ClothingItem_category_isAvailable_idx_df92d2c4",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ClothingItem_category_isAvailable_idx_df92d2c4\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ClothingItem_category_isAvailable_idx_df92d2c4\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"ClothingItem_category_isAvailable_idx_df92d2c4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"ClothingItem_category_isAvailable_idx_df92d2c4\"",
+        "sql": "DROP INDEX \"public\".\"ClothingItem_category_isAvailable_idx_df92d2c4\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ClothingItem_category_isAvailable_idx_df92d2c4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ClothingItem_category_isAvailable_idx_df92d2c4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ClothingItem_category_isAvailable_idx_df92d2c4\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.ClothingItem.isAvailable",
+    "label": "Drop column \"isAvailable\" from \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "isAvailable",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"isAvailable\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "isAvailable"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"isAvailable\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"isAvailable\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP COLUMN \"isAvailable\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"isAvailable\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ClothingItem",
+          "isAvailable"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"isAvailable\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.EmailVerificationToken",
+    "label": "Drop table \"EmailVerificationToken\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "EmailVerificationToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"EmailVerificationToken\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"EmailVerificationToken\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"EmailVerificationToken\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"EmailVerificationToken\"",
+        "sql": "DROP TABLE \"public\".\"EmailVerificationToken\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"EmailVerificationToken\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"EmailVerificationToken\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"EmailVerificationToken\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.MediaAsset.MediaAsset_assetCategory_check_dfc9ee29",
+    "label": "Drop check constraint \"MediaAsset_assetCategory_check_dfc9ee29\" on \"MediaAsset\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "MediaAsset_assetCategory_check_dfc9ee29",
+        "table": "MediaAsset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"MediaAsset_assetCategory_check_dfc9ee29\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MediaAsset_assetCategory_check_dfc9ee29",
+          "public",
+          "\"public\".\"MediaAsset\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"MediaAsset_assetCategory_check_dfc9ee29\" on \"MediaAsset\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"MediaAsset_assetCategory_check_dfc9ee29\"",
+        "sql": "ALTER TABLE \"public\".\"MediaAsset\" DROP CONSTRAINT \"MediaAsset_assetCategory_check_dfc9ee29\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"MediaAsset_assetCategory_check_dfc9ee29\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MediaAsset_assetCategory_check_dfc9ee29",
+          "public",
+          "\"public\".\"MediaAsset\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"MediaAsset_assetCategory_check_dfc9ee29\" on \"MediaAsset\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.Message.Message_contentType_check_1d0cf640",
+    "label": "Drop check constraint \"Message_contentType_check_1d0cf640\" on \"Message\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Message_contentType_check_1d0cf640",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Message_contentType_check_1d0cf640\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Message_contentType_check_1d0cf640",
+          "public",
+          "\"public\".\"Message\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"Message_contentType_check_1d0cf640\" on \"Message\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"Message_contentType_check_1d0cf640\"",
+        "sql": "ALTER TABLE \"public\".\"Message\" DROP CONSTRAINT \"Message_contentType_check_1d0cf640\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Message_contentType_check_1d0cf640\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Message_contentType_check_1d0cf640",
+          "public",
+          "\"public\".\"Message\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Message_contentType_check_1d0cf640\" on \"Message\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.Message.contentType",
+    "label": "Drop column \"contentType\" from \"Message\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "contentType",
+        "table": "Message"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"contentType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "contentType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"contentType\" on \"Message\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"contentType\"",
+        "sql": "ALTER TABLE \"public\".\"Message\" DROP COLUMN \"contentType\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"contentType\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Message",
+          "contentType"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"contentType\" on \"Message\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.MessageAttachment",
+    "label": "Drop table \"MessageAttachment\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "MessageAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"MessageAttachment\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MessageAttachment\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"MessageAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"MessageAttachment\"",
+        "sql": "DROP TABLE \"public\".\"MessageAttachment\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"MessageAttachment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MessageAttachment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"MessageAttachment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.OAuthAccount",
+    "label": "Drop table \"OAuthAccount\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "OAuthAccount"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"OAuthAccount\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OAuthAccount\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"OAuthAccount\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"OAuthAccount\"",
+        "sql": "DROP TABLE \"public\".\"OAuthAccount\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"OAuthAccount\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OAuthAccount\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"OAuthAccount\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.OutfitItem.OutfitItem_category_check_1be197ba",
+    "label": "Drop check constraint \"OutfitItem_category_check_1be197ba\" on \"OutfitItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_category_check_1be197ba",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_category_check_1be197ba\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_1be197ba",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OutfitItem_category_check_1be197ba\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"OutfitItem_category_check_1be197ba\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" DROP CONSTRAINT \"OutfitItem_category_check_1be197ba\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OutfitItem_category_check_1be197ba\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_1be197ba",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_category_check_1be197ba\" on \"OutfitItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.OutfitItem.OutfitItem_slot_check_74d446e3",
+    "label": "Drop check constraint \"OutfitItem_slot_check_74d446e3\" on \"OutfitItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_slot_check_74d446e3",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_slot_check_74d446e3\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_74d446e3",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OutfitItem_slot_check_74d446e3\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"OutfitItem_slot_check_74d446e3\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" DROP CONSTRAINT \"OutfitItem_slot_check_74d446e3\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OutfitItem_slot_check_74d446e3\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_74d446e3",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_slot_check_74d446e3\" on \"OutfitItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.CharacterWardrobeItem",
+    "label": "Drop table \"CharacterWardrobeItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CharacterWardrobeItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CharacterWardrobeItem\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CharacterWardrobeItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CharacterWardrobeItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"CharacterWardrobeItem\"",
+        "sql": "DROP TABLE \"public\".\"CharacterWardrobeItem\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CharacterWardrobeItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CharacterWardrobeItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CharacterWardrobeItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.OutfitItem.OutfitItem_characterId_clothingItemId_idx_b9100736",
+    "label": "Drop index \"OutfitItem_characterId_clothingItemId_idx_b9100736\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "OutfitItem_characterId_clothingItemId_idx_b9100736",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OutfitItem_characterId_clothingItemId_idx_b9100736\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OutfitItem_characterId_clothingItemId_idx_b9100736\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"OutfitItem_characterId_clothingItemId_idx_b9100736\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"OutfitItem_characterId_clothingItemId_idx_b9100736\"",
+        "sql": "DROP INDEX \"public\".\"OutfitItem_characterId_clothingItemId_idx_b9100736\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OutfitItem_characterId_clothingItemId_idx_b9100736\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OutfitItem_characterId_clothingItemId_idx_b9100736\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"OutfitItem_characterId_clothingItemId_idx_b9100736\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.RelationshipEvent",
+    "label": "Drop table \"RelationshipEvent\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RelationshipEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RelationshipEvent\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RelationshipEvent\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RelationshipEvent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"RelationshipEvent\"",
+        "sql": "DROP TABLE \"public\".\"RelationshipEvent\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RelationshipEvent\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RelationshipEvent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RelationshipEvent\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.RelationshipMilestone",
+    "label": "Drop table \"RelationshipMilestone\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RelationshipMilestone"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RelationshipMilestone\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RelationshipMilestone\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RelationshipMilestone\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"RelationshipMilestone\"",
+        "sql": "DROP TABLE \"public\".\"RelationshipMilestone\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RelationshipMilestone\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RelationshipMilestone\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RelationshipMilestone\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.RelationshipProfile",
+    "label": "Drop table \"RelationshipProfile\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RelationshipProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RelationshipProfile\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RelationshipProfile\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RelationshipProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"RelationshipProfile\"",
+        "sql": "DROP TABLE \"public\".\"RelationshipProfile\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RelationshipProfile\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RelationshipProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RelationshipProfile\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.User.emailVerifiedAt",
+    "label": "Drop column \"emailVerifiedAt\" from \"User\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "emailVerifiedAt",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"emailVerifiedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "emailVerifiedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"emailVerifiedAt\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"emailVerifiedAt\"",
+        "sql": "ALTER TABLE \"public\".\"User\" DROP COLUMN \"emailVerifiedAt\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"emailVerifiedAt\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "emailVerifiedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"emailVerifiedAt\" on \"User\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropTable.UserInventoryItem",
+    "label": "Drop table \"UserInventoryItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "UserInventoryItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"UserInventoryItem\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserInventoryItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"UserInventoryItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop table \"UserInventoryItem\"",
+        "sql": "DROP TABLE \"public\".\"UserInventoryItem\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"UserInventoryItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserInventoryItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"UserInventoryItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.UserSettings.user_settings_language_not_empty_d05b2fb6",
+    "label": "Drop check constraint \"user_settings_language_not_empty_d05b2fb6\" on \"UserSettings\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_settings_language_not_empty_d05b2fb6",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_settings_language_not_empty_d05b2fb6\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_settings_language_not_empty_d05b2fb6",
+          "public",
+          "\"public\".\"UserSettings\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"user_settings_language_not_empty_d05b2fb6\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"user_settings_language_not_empty_d05b2fb6\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\" DROP CONSTRAINT \"user_settings_language_not_empty_d05b2fb6\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"user_settings_language_not_empty_d05b2fb6\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_settings_language_not_empty_d05b2fb6",
+          "public",
+          "\"public\".\"UserSettings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_settings_language_not_empty_d05b2fb6\" on \"UserSettings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.UserSettings.language",
+    "label": "Drop column \"language\" from \"UserSettings\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "language",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"language\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "language"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"language\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"language\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\" DROP COLUMN \"language\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"language\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "language"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"language\" on \"UserSettings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserSettings.activeCharacterId",
+    "label": "Add column \"activeCharacterId\" to \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "activeCharacterId",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"activeCharacterId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "activeCharacterId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"activeCharacterId\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"activeCharacterId\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\" ADD COLUMN \"activeCharacterId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"activeCharacterId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "activeCharacterId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"activeCharacterId\" on \"UserSettings\""
+        }
+      },
+      {
+        "description": "verify column \"activeCharacterId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "activeCharacterId",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserSettings.overlayEnabled",
+    "label": "Add column \"overlayEnabled\" to \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "overlayEnabled",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"overlayEnabled\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "overlayEnabled"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"overlayEnabled\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"overlayEnabled\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\" ADD COLUMN \"overlayEnabled\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"overlayEnabled\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "overlayEnabled"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"overlayEnabled\" on \"UserSettings\""
+        }
+      },
+      {
+        "description": "verify column \"overlayEnabled\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "overlayEnabled",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"overlayEnabled\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "overlayEnabled",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.User.passwordHash",
+    "label": "Set NOT NULL on \"User\".\"passwordHash\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "passwordHash",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"passwordHash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "passwordHash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"passwordHash\" on \"User\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"passwordHash\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"User\" WHERE \"passwordHash\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "User",
+            "column": "passwordHash",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"passwordHash\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ALTER COLUMN \"passwordHash\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"passwordHash\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "passwordHash",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.Character.slot",
+    "label": "Add column slot to Character",
+    "summary": "Adds column slot to table Character",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Character"
+      }
+    },
+    "operationClass": "additive",
+    "precheck": [
+      {
+        "description": "ensure column \"slot\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Character",
+          "slot"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"slot\" on \"Character\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"slot\"",
+        "sql": "ALTER TABLE \"public\".\"Character\" ADD COLUMN \"slot\" int4 DEFAULT (0) NOT NULL"
+      },
+      {
+        "description": "drop temporary default from column \"slot\"",
+        "sql": "ALTER TABLE \"public\".\"Character\" ALTER COLUMN \"slot\" DROP DEFAULT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"slot\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Character",
+          "slot"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"slot\" on \"Character\""
+        }
+      },
+      {
+        "description": "verify column \"slot\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Character",
+          "slot",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"slot\" has no default after temporary default removal",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "Character",
+          "slot"
+        ]
+      },
+      {
+        "description": "verify column \"slot\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Character",
+          "slot",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.User.username",
+    "label": "Add column username to User",
+    "summary": "Adds column username to table User",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "username",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"username\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "username"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"username\" on \"User\""
+        }
+      },
+      {
+        "description": "ensure table \"User\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"User\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "User",
+            "column": "username",
+            "reason": "newField"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"username\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"username\" text NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"username\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "username"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"username\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"username\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "username",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"username\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "username",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.ClothingItem.category.DRESS",
+    "label": "Remove value \"DRESS\" from column \"category\" of \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"ClothingItem\" takes NULL, or no row holds \"DRESS\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"ClothingItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "DRESS",
+          "ClothingItem",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "ClothingCategory",
+              "member": "DRESS"
+            },
+            "value": "DRESS",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "ClothingItem",
+            "column": "category",
+            "storedValue": "DRESS"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"DRESS\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"ClothingItem\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "DRESS"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"ClothingItem\" holds value \"DRESS\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"ClothingItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "DRESS"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.OutfitItem.category.DRESS",
+    "label": "Remove value \"DRESS\" from column \"category\" of \"OutfitItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"OutfitItem\" takes NULL, or no row holds \"DRESS\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "DRESS",
+          "OutfitItem",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "ClothingCategory",
+              "member": "DRESS"
+            },
+            "value": "DRESS",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "OutfitItem",
+            "column": "category",
+            "storedValue": "DRESS"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"DRESS\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"OutfitItem\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "DRESS"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"OutfitItem\" holds value \"DRESS\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "DRESS"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.ClothingItem.category.OUTERWEAR",
+    "label": "Remove value \"OUTERWEAR\" from column \"category\" of \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"ClothingItem\" takes NULL, or no row holds \"OUTERWEAR\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"ClothingItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "OUTERWEAR",
+          "ClothingItem",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "ClothingCategory",
+              "member": "OUTERWEAR"
+            },
+            "value": "OUTERWEAR",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "ClothingItem",
+            "column": "category",
+            "storedValue": "OUTERWEAR"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"OUTERWEAR\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"ClothingItem\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "OUTERWEAR"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"ClothingItem\" holds value \"OUTERWEAR\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"ClothingItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "OUTERWEAR"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.OutfitItem.category.OUTERWEAR",
+    "label": "Remove value \"OUTERWEAR\" from column \"category\" of \"OutfitItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"OutfitItem\" takes NULL, or no row holds \"OUTERWEAR\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "OUTERWEAR",
+          "OutfitItem",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "ClothingCategory",
+              "member": "OUTERWEAR"
+            },
+            "value": "OUTERWEAR",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "OutfitItem",
+            "column": "category",
+            "storedValue": "OUTERWEAR"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"OUTERWEAR\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"OutfitItem\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "OUTERWEAR"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"OutfitItem\" holds value \"OUTERWEAR\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "OUTERWEAR"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.ClothingItem.category.SHOES",
+    "label": "Remove value \"SHOES\" from column \"category\" of \"ClothingItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"ClothingItem\" takes NULL, or no row holds \"SHOES\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"ClothingItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "SHOES",
+          "ClothingItem",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "ClothingCategory",
+              "member": "SHOES"
+            },
+            "value": "SHOES",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "ClothingItem",
+            "column": "category",
+            "storedValue": "SHOES"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"SHOES\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"ClothingItem\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "SHOES"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"ClothingItem\" holds value \"SHOES\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"ClothingItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "SHOES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.OutfitItem.category.SHOES",
+    "label": "Remove value \"SHOES\" from column \"category\" of \"OutfitItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"OutfitItem\" takes NULL, or no row holds \"SHOES\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "SHOES",
+          "OutfitItem",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "ClothingCategory",
+              "member": "SHOES"
+            },
+            "value": "SHOES",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "OutfitItem",
+            "column": "category",
+            "storedValue": "SHOES"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"SHOES\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"OutfitItem\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "SHOES"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"OutfitItem\" holds value \"SHOES\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "SHOES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.MediaAsset.assetCategory.MESSAGE_ATTACHMENT",
+    "label": "Remove value \"MESSAGE_ATTACHMENT\" from column \"assetCategory\" of \"MediaAsset\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "assetCategory",
+        "table": "MediaAsset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"assetCategory\" of \"MediaAsset\" takes NULL, or no row holds \"MESSAGE_ATTACHMENT\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"MediaAsset\" WHERE \"assetCategory\" = $1) AS result",
+        "params": [
+          "MESSAGE_ATTACHMENT",
+          "MediaAsset",
+          "assetCategory"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "MediaCategory",
+              "member": "MESSAGE_ATTACHMENT"
+            },
+            "value": "MESSAGE_ATTACHMENT",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "MediaAsset",
+            "column": "assetCategory",
+            "storedValue": "MESSAGE_ATTACHMENT"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"MESSAGE_ATTACHMENT\" from column \"assetCategory\"",
+        "sql": "UPDATE \"public\".\"MediaAsset\" SET \"assetCategory\" = NULL WHERE \"assetCategory\" = $1",
+        "params": [
+          "MESSAGE_ATTACHMENT"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"MediaAsset\" holds value \"MESSAGE_ATTACHMENT\" in column \"assetCategory\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"MediaAsset\" WHERE \"assetCategory\" = $1) AS result",
+        "params": [
+          "MESSAGE_ATTACHMENT"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.CharacterMemory.category.RELATIONSHIP",
+    "label": "Remove value \"RELATIONSHIP\" from column \"category\" of \"CharacterMemory\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "CharacterMemory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" of \"CharacterMemory\" takes NULL, or no row holds \"RELATIONSHIP\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"CharacterMemory\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "RELATIONSHIP",
+          "CharacterMemory",
+          "category"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "MemoryCategory",
+              "member": "RELATIONSHIP"
+            },
+            "value": "RELATIONSHIP",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "CharacterMemory",
+            "column": "category",
+            "storedValue": "RELATIONSHIP"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"RELATIONSHIP\" from column \"category\"",
+        "sql": "UPDATE \"public\".\"CharacterMemory\" SET \"category\" = NULL WHERE \"category\" = $1",
+        "params": [
+          "RELATIONSHIP"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"CharacterMemory\" holds value \"RELATIONSHIP\" in column \"category\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"CharacterMemory\" WHERE \"category\" = $1) AS result",
+        "params": [
+          "RELATIONSHIP"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.OutfitItem.slot.DRESS",
+    "label": "Remove value \"DRESS\" from column \"slot\" of \"OutfitItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "slot",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"slot\" of \"OutfitItem\" takes NULL, or no row holds \"DRESS\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"slot\" = $1) AS result",
+        "params": [
+          "DRESS",
+          "OutfitItem",
+          "slot"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "OutfitSlot",
+              "member": "DRESS"
+            },
+            "value": "DRESS",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "OutfitItem",
+            "column": "slot",
+            "storedValue": "DRESS"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"DRESS\" from column \"slot\"",
+        "sql": "UPDATE \"public\".\"OutfitItem\" SET \"slot\" = NULL WHERE \"slot\" = $1",
+        "params": [
+          "DRESS"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"OutfitItem\" holds value \"DRESS\" in column \"slot\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"slot\" = $1) AS result",
+        "params": [
+          "DRESS"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.OutfitItem.slot.OUTERWEAR",
+    "label": "Remove value \"OUTERWEAR\" from column \"slot\" of \"OutfitItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "slot",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"slot\" of \"OutfitItem\" takes NULL, or no row holds \"OUTERWEAR\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"slot\" = $1) AS result",
+        "params": [
+          "OUTERWEAR",
+          "OutfitItem",
+          "slot"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "OutfitSlot",
+              "member": "OUTERWEAR"
+            },
+            "value": "OUTERWEAR",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "OutfitItem",
+            "column": "slot",
+            "storedValue": "OUTERWEAR"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"OUTERWEAR\" from column \"slot\"",
+        "sql": "UPDATE \"public\".\"OutfitItem\" SET \"slot\" = NULL WHERE \"slot\" = $1",
+        "params": [
+          "OUTERWEAR"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"OutfitItem\" holds value \"OUTERWEAR\" in column \"slot\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"slot\" = $1) AS result",
+        "params": [
+          "OUTERWEAR"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "removeStoredValue.OutfitItem.slot.SHOES",
+    "label": "Remove value \"SHOES\" from column \"slot\" of \"OutfitItem\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "slot",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"slot\" of \"OutfitItem\" takes NULL, or no row holds \"SHOES\" in it",
+        "sql": "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $2 AND column_name = $3 AND is_nullable = 'YES') OR NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"slot\" = $1) AS result",
+        "params": [
+          "SHOES",
+          "OutfitItem",
+          "slot"
+        ],
+        "meta": {
+          "rowsHoldingValue": {
+            "enumValue": {
+              "namespaceId": "public",
+              "enum": "OutfitSlot",
+              "member": "SHOES"
+            },
+            "value": "SHOES",
+            "codecRef": {
+              "codecId": "pg/text@1"
+            },
+            "table": "OutfitItem",
+            "column": "slot",
+            "storedValue": "SHOES"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "remove value \"SHOES\" from column \"slot\"",
+        "sql": "UPDATE \"public\".\"OutfitItem\" SET \"slot\" = NULL WHERE \"slot\" = $1",
+        "params": [
+          "SHOES"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify no row of \"OutfitItem\" holds value \"SHOES\" in column \"slot\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"OutfitItem\" WHERE \"slot\" = $1) AS result",
+        "params": [
+          "SHOES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Character.character_slot_range_84a80690",
+    "label": "Add check constraint \"character_slot_range_84a80690\" on \"Character\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "character_slot_range_84a80690",
+        "table": "Character"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"character_slot_range_84a80690\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "character_slot_range_84a80690",
+          "public",
+          "\"public\".\"Character\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"character_slot_range_84a80690\" on \"Character\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"character_slot_range_84a80690\"",
+        "sql": "ALTER TABLE \"public\".\"Character\" ADD CONSTRAINT \"character_slot_range_84a80690\" CHECK (\"slot\" BETWEEN 1 AND 3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"character_slot_range_84a80690\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "character_slot_range_84a80690",
+          "public",
+          "\"public\".\"Character\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.CharacterMemory.CharacterMemory_category_check_fb5d1a05",
+    "label": "Add check constraint \"CharacterMemory_category_check_fb5d1a05\" on \"CharacterMemory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "CharacterMemory_category_check_fb5d1a05",
+        "table": "CharacterMemory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CharacterMemory_category_check_fb5d1a05\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CharacterMemory_category_check_fb5d1a05",
+          "public",
+          "\"public\".\"CharacterMemory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"CharacterMemory_category_check_fb5d1a05\" on \"CharacterMemory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"CharacterMemory_category_check_fb5d1a05\"",
+        "sql": "ALTER TABLE \"public\".\"CharacterMemory\" ADD CONSTRAINT \"CharacterMemory_category_check_fb5d1a05\" CHECK (\"category\" IN ('USER_PREFERENCE', 'PERSONAL_INFORMATION', 'IMPORTANT_EVENT', 'SHARED_EXPERIENCE', 'INTEREST', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"CharacterMemory_category_check_fb5d1a05\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "CharacterMemory_category_check_fb5d1a05",
+          "public",
+          "\"public\".\"CharacterMemory\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ClothingItem.ClothingItem_category_check_aa954bdc",
+    "label": "Add check constraint \"ClothingItem_category_check_aa954bdc\" on \"ClothingItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ClothingItem_category_check_aa954bdc",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ClothingItem_category_check_aa954bdc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ClothingItem_category_check_aa954bdc\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"ClothingItem_category_check_aa954bdc\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" ADD CONSTRAINT \"ClothingItem_category_check_aa954bdc\" CHECK (\"category\" IN ('TOP', 'BOTTOM', 'ACCESSORY', 'HAIRSTYLE', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"ClothingItem_category_check_aa954bdc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"ClothingItem\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.MediaAsset.MediaAsset_assetCategory_check_0ae28705",
+    "label": "Add check constraint \"MediaAsset_assetCategory_check_0ae28705\" on \"MediaAsset\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "MediaAsset_assetCategory_check_0ae28705",
+        "table": "MediaAsset"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"MediaAsset_assetCategory_check_0ae28705\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MediaAsset_assetCategory_check_0ae28705",
+          "public",
+          "\"public\".\"MediaAsset\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"MediaAsset_assetCategory_check_0ae28705\" on \"MediaAsset\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"MediaAsset_assetCategory_check_0ae28705\"",
+        "sql": "ALTER TABLE \"public\".\"MediaAsset\" ADD CONSTRAINT \"MediaAsset_assetCategory_check_0ae28705\" CHECK (\"assetCategory\" IN ('USER_AVATAR', 'CHARACTER_AVATAR', 'CHARACTER_EXPRESSION', 'CHARACTER_REFERENCE', 'WARDROBE_ITEM', 'OUTFIT_THUMBNAIL', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"MediaAsset_assetCategory_check_0ae28705\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "MediaAsset_assetCategory_check_0ae28705",
+          "public",
+          "\"public\".\"MediaAsset\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OutfitItem.OutfitItem_category_check_aa954bdc",
+    "label": "Add check constraint \"OutfitItem_category_check_aa954bdc\" on \"OutfitItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_category_check_aa954bdc",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_category_check_aa954bdc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_category_check_aa954bdc\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"OutfitItem_category_check_aa954bdc\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" ADD CONSTRAINT \"OutfitItem_category_check_aa954bdc\" CHECK (\"category\" IN ('TOP', 'BOTTOM', 'ACCESSORY', 'HAIRSTYLE', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"OutfitItem_category_check_aa954bdc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"OutfitItem\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OutfitItem.OutfitItem_slot_check_441b4b2b",
+    "label": "Add check constraint \"OutfitItem_slot_check_441b4b2b\" on \"OutfitItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_slot_check_441b4b2b",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_slot_check_441b4b2b\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_441b4b2b",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_slot_check_441b4b2b\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"OutfitItem_slot_check_441b4b2b\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" ADD CONSTRAINT \"OutfitItem_slot_check_441b4b2b\" CHECK (\"slot\" IN ('TOP', 'BOTTOM', 'HAIRSTYLE', 'ACCESSORY_1', 'ACCESSORY_2', 'ACCESSORY_3', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"OutfitItem_slot_check_441b4b2b\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_441b4b2b",
+          "public",
+          "\"public\".\"OutfitItem\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.user_username_length_bf739d46",
+    "label": "Add check constraint \"user_username_length_bf739d46\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_username_length_bf739d46",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_username_length_bf739d46\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_username_length_bf739d46",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_username_length_bf739d46\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"user_username_length_bf739d46\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"user_username_length_bf739d46\" CHECK (length(\"username\") BETWEEN 3 AND 30)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"user_username_length_bf739d46\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "user_username_length_bf739d46",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.user_username_lowercase_86393999",
+    "label": "Add check constraint \"user_username_lowercase_86393999\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_username_lowercase_86393999",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_username_lowercase_86393999\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_username_lowercase_86393999",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_username_lowercase_86393999\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"user_username_lowercase_86393999\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"user_username_lowercase_86393999\" CHECK (\"username\" = lower(\"username\"))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"user_username_lowercase_86393999\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "user_username_lowercase_86393999",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.user_username_no_at_c791908b",
+    "label": "Add check constraint \"user_username_no_at_c791908b\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_username_no_at_c791908b",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_username_no_at_c791908b\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_username_no_at_c791908b",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_username_no_at_c791908b\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"user_username_no_at_c791908b\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"user_username_no_at_c791908b\" CHECK (position('@' in \"username\") = 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"user_username_no_at_c791908b\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "user_username_no_at_c791908b",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.User.User_username_key",
+    "label": "Add unique constraint on \"User\" (username)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "User_username_key",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"User_username_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "User_username_key",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"User_username_key\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"User_username_key\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"User_username_key\" UNIQUE (\"username\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"User_username_key\" exists on (username)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "User_username_key",
+          "public",
+          "\"public\".\"User\"",
+          "u",
+          "[\"username\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Character.character_owner_slot_unique_835ce8ec",
+    "label": "Create index \"character_owner_slot_unique_835ce8ec\" on \"Character\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "character_owner_slot_unique_835ce8ec",
+        "table": "Character"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"character_owner_slot_unique_835ce8ec\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"character_owner_slot_unique_835ce8ec\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"character_owner_slot_unique_835ce8ec\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"character_owner_slot_unique_835ce8ec\"",
+        "sql": "CREATE UNIQUE INDEX \"character_owner_slot_unique_835ce8ec\" ON \"public\".\"Character\" (\"ownerId\", \"slot\") WHERE (\"deletedAt\" IS NULL)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"character_owner_slot_unique_835ce8ec\" exists on \"Character\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"character_owner_slot_unique_835ce8ec\"",
+          "i",
+          "I",
+          "\"public\".\"Character\"",
+          "btree",
+          "[\"ownerId\",\"slot\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OutfitItem.OutfitItem_clothingItemId_category_idx_64f63832",
+    "label": "Create index \"OutfitItem_clothingItemId_category_idx_64f63832\" on \"OutfitItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "OutfitItem_clothingItemId_category_idx_64f63832",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OutfitItem_clothingItemId_category_idx_64f63832\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OutfitItem_clothingItemId_category_idx_64f63832\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"OutfitItem_clothingItemId_category_idx_64f63832\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OutfitItem_clothingItemId_category_idx_64f63832\"",
+        "sql": "CREATE INDEX \"OutfitItem_clothingItemId_category_idx_64f63832\" ON \"public\".\"OutfitItem\" (\"clothingItemId\", \"category\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OutfitItem_clothingItemId_category_idx_64f63832\" exists on \"OutfitItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"OutfitItem_clothingItemId_category_idx_64f63832\"",
+          "i",
+          "I",
+          "\"public\".\"OutfitItem\"",
+          "btree",
+          "[\"clothingItemId\",\"category\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserSettings.UserSettings_activeCharacterId_userId_idx_95f35ee0",
+    "label": "Create index \"UserSettings_activeCharacterId_userId_idx_95f35ee0\" on \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserSettings_activeCharacterId_userId_idx_95f35ee0",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserSettings_activeCharacterId_userId_idx_95f35ee0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserSettings_activeCharacterId_userId_idx_95f35ee0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"UserSettings_activeCharacterId_userId_idx_95f35ee0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserSettings_activeCharacterId_userId_idx_95f35ee0\"",
+        "sql": "CREATE INDEX \"UserSettings_activeCharacterId_userId_idx_95f35ee0\" ON \"public\".\"UserSettings\" (\"activeCharacterId\", \"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserSettings_activeCharacterId_userId_idx_95f35ee0\" exists on \"UserSettings\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"UserSettings_activeCharacterId_userId_idx_95f35ee0\"",
+          "i",
+          "I",
+          "\"public\".\"UserSettings\"",
+          "btree",
+          "[\"activeCharacterId\",\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserSettings.UserSettings_activeCharacterId_userId_fkey",
+    "label": "Add foreign key \"UserSettings_activeCharacterId_userId_fkey\" on \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserSettings_activeCharacterId_userId_fkey",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserSettings_activeCharacterId_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserSettings_activeCharacterId_userId_fkey",
+          "public",
+          "\"public\".\"UserSettings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"UserSettings_activeCharacterId_userId_fkey\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserSettings_activeCharacterId_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\"\nADD CONSTRAINT \"UserSettings_activeCharacterId_userId_fkey\"\nFOREIGN KEY (\"activeCharacterId\", \"userId\")\nREFERENCES \"public\".\"Character\" (\"id\", \"ownerId\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserSettings_activeCharacterId_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "UserSettings_activeCharacterId_userId_fkey",
+          "public",
+          "\"public\".\"UserSettings\"",
+          "f",
+          "[\"activeCharacterId\",\"userId\"]",
+          "\"public\".\"Character\"",
+          "[\"id\",\"ownerId\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

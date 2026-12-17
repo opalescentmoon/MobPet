@@ -401,6 +401,41 @@ describe('GET /health', () => {
     const json = await res.json();
     assert.equal(json.ok, true);
     assert.equal(json.service, 'mobpet-backend');
+    assert.equal(json.database, 'not_configured');
+  });
+
+  it('stays 200 and reports the database state when one is configured', async () => {
+    const base = {
+      ai: new RecordingAI(),
+      classifier: new PlaceholderMessageClassifier(),
+      historyLimit: 20,
+      classifierTimeoutMs: 200,
+      crisisDefaultLocale: 'id',
+      includeUnverifiedCrisisContacts: true,
+    };
+    for (const [ready, expected] of [[true, 'up'], [false, 'down']] as const) {
+      const app = createApp({ ...base, database: { isReady: async () => ready } });
+      const res = await app.request('/health');
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).database, expected);
+    }
+  });
+
+  it('does not hang when the database never answers', async () => {
+    const app = createApp({
+      ai: new RecordingAI(),
+      classifier: new PlaceholderMessageClassifier(),
+      historyLimit: 20,
+      classifierTimeoutMs: 200,
+      crisisDefaultLocale: 'id',
+      includeUnverifiedCrisisContacts: true,
+      database: { isReady: () => new Promise<boolean>(() => {}) },
+    });
+    const started = Date.now();
+    const res = await app.request('/health');
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).database, 'down');
+    assert.ok(Date.now() - started < 3_000);
   });
 
   it('HOST defaults to loopback', () => {
