@@ -1,10 +1,16 @@
-import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
+import { describeRoute, resolver, validator } from 'hono-openapi';
 import { z } from 'zod';
 
 import { optionalAuth } from '../middleware/auth.js';
 import { errorBody } from '../middleware/error-handler.js';
 import type { AuthService } from '../services/auth/auth.service.js';
+import {
+  CharacterProfileSchema,
+  ChatErrorResponseSchema,
+  ChatRequestSchema,
+  ChatSuccessResponseSchema,
+} from '../schemas/openapi.schemas.js';
 import { IdempotencyConflictError, IdempotencyStore } from '../services/idempotency.service.js';
 import type { ChatResult, ChatService } from '../services/chat.service.js';
 import type { ProfileService } from '../services/profile.service.js';
@@ -12,44 +18,7 @@ import type { AppEnv } from '../types/app.types.js';
 import type { CharacterProfile } from '../types/character.types.js';
 import type { ChatRequest, ChatSuccessResponse } from '../types/chat.types.js';
 
-// Note: no .trim() / transforms on `message` or `history` content. The
-// message is passed to the model exactly as the user wrote it.
-const nonBlank = (max: number) =>
-  z.string().max(max).refine((s) => s.trim().length > 0, 'Must not be empty');
-
-const optionalText = (max: number) => z.string().max(max).optional();
-
-export const CharacterProfileSchema = z.object({
-  name: nonBlank(60),
-  gender: optionalText(40),
-  // Same limits as the Bot Profile page and the Character CHECK.
-  bio: optionalText(800),
-  personality: optionalText(500),
-  // Accept a single string or a list for convenience; normalize to a list.
-  styleRules: z
-    .union([z.string().max(2000), z.array(z.string().max(500)).max(30)])
-    .optional()
-    .transform((v) => (v === undefined ? undefined : (Array.isArray(v) ? v : [v]).filter((r) => r.trim()))),
-  userNickname: optionalText(60),
-  additionalInstructions: optionalText(4000),
-});
-
-export const ChatRequestSchema = z.object({
-  message: nonBlank(4000),
-  // Required for anonymous requests. A signed-in request may omit it: the
-  // server always uses the profile saved in the database instead.
-  character: CharacterProfileSchema.optional(),
-  history: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        content: z.string().max(8000),
-      }),
-    )
-    .max(200)
-    .default([]),
-  locale: z.string().min(2).max(20).optional(),
-});
+export { CharacterProfileSchema, ChatRequestSchema };
 
 /** Client-generated id of one message submission; reused by all its retries. */
 export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
@@ -59,6 +28,24 @@ export interface ChatRouteAccounts {
   auth: AuthService;
   profile: ProfileService;
 }
+
+function formatIssuePath(path: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined): string {
+  if (!path || path.length === 0) return '(body)';
+  return (
+    path
+      .map((segment) =>
+        typeof segment === 'object' && segment !== null && 'key' in segment ? String(segment.key) : String(segment),
+      )
+      .join('.') || '(body)'
+  );
+}
+
+const requestIdHeader = {
+  'X-Request-Id': {
+    description: 'Server-generated request correlation UUID matching server logs.',
+    schema: { type: 'string' as const, format: 'uuid' },
+  },
+};
 
 export function createChatRoutes(
   chatService: ChatService,
@@ -71,12 +58,98 @@ export function createChatRoutes(
     '/',
     // A valid session switches to the saved profile; a bad token is a 401.
     optionalAuth(accounts?.auth),
-    zValidator('json', ChatRequestSchema, (result, c) => {
+    describeRoute({
+      operationId: 'sendChatMessage',
+      tags: ['Chat'],
+      summary: 'Send a chat message to the companion',
+      description:
+        'Classifies the message for safety/content layers, assembles the character system instruction in priority order, and generates a reply from Gemini. Messages are never rejected based on classification; safety metadata is returned alongside the reply. Supply an optional `Idempotency-Key` header to safely deduplicate retries.',
+      parameters: [
+        {
+          name: IDEMPOTENCY_HEADER,
+          in: 'header',
+          required: false,
+          description:
+            'Optional client-generated idempotency key (8–128 chars of A-Z, a-z, 0-9, _, -) reused across retries of a single message submission. Stored in memory for 10 minutes.',
+          schema: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 128,
+            pattern: '^[A-Za-z0-9_-]{8,128}$',
+          },
+        },
+      ],
+      responses: {
+        200: {
+          description: 'Companion reply and structured safety metadata.',
+          headers: {
+            ...requestIdHeader,
+            'Idempotent-Replayed': {
+              description: 'Set to `"true"` when returning a stored response for a replayed `Idempotency-Key`.',
+              schema: { type: 'string', enum: ['true'] },
+            },
+          },
+          content: {
+            'application/json': {
+              schema: resolver(ChatSuccessResponseSchema),
+            },
+          },
+        },
+        400: {
+          description: 'Malformed JSON, invalid request body (`details` lists fields), or malformed `Idempotency-Key`.',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        409: {
+          description: 'Same `Idempotency-Key` was reused with a different request body (`IDEMPOTENCY_KEY_REUSED`).',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        500: {
+          description: 'Unexpected internal server error (`INTERNAL_ERROR`).',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        502: {
+          description:
+            'AI provider failed or returned an empty response (`AI_PROVIDER_ERROR`). Includes `supportFallback` when the message was classified as safety-sensitive.',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        504: {
+          description:
+            'AI provider exceeded `AI_TIMEOUT_MS` (`AI_TIMEOUT`). Includes `supportFallback` when the message was classified as safety-sensitive.',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+      },
+    }),
+    validator('json', ChatRequestSchema, (result, c) => {
       if (!result.success) {
         return c.json(
           errorBody('INVALID_REQUEST', 'The request body is invalid.', {
-            details: result.error.issues.map((issue) => ({
-              path: issue.path.join('.') || '(body)',
+            details: result.error.map((issue) => ({
+              path: formatIssuePath(issue.path),
               message: issue.message,
             })),
           }),

@@ -248,7 +248,12 @@ per quiet period; the next one needs a new message and another 72 hours.
 
 ### `GET /health`
 
-`{ "ok": true, "service": "mobpet-backend", "uptimeS": 12 }`
+`{ "ok": true, "service": "mobpet-backend", "uptimeS": 12, "database": "not_configured" }`
+
+### OpenAPI documentation
+
+- `GET /openapi.json` — OpenAPI 3.1 specification generated automatically from the Zod schemas and Hono routes (`hono-openapi`).
+- `GET /docs` — Interactive API Reference UI (`@scalar/hono-api-reference`) backed by `/openapi.json`.
 
 ### Reaching the backend from the app
 
@@ -268,9 +273,10 @@ src/
 ├── index.ts                      # entry: load env, wire Gemma + classifier, serve
 ├── app.ts                        # createApp(deps): middleware, routes, error handler
 ├── routes/                       # request schemas + handlers (no business logic)
-│   ├── chat.routes.ts
+│   ├── chat.routes.ts            # request schema + OpenAPI metadata + handler (no business logic)
 │   ├── auth.routes.ts, me.routes.ts, account.routes.ts
 │   └── validation.ts             # shared field rules and the 400 body
+├── schemas/openapi.schemas.ts    # Zod schemas with OpenAPI metadata (requests, responses, errors)
 ├── services/
 │   ├── chat.service.ts           # classify → build → generate
 │   ├── message-classifier.service.ts
