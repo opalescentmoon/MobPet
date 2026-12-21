@@ -1,0 +1,671 @@
+[
+  {
+    "id": "dropCheckConstraint.Character.character_profile_limits_b166233e",
+    "label": "Drop check constraint \"character_profile_limits_b166233e\" on \"Character\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "character_profile_limits_b166233e",
+        "table": "Character"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"character_profile_limits_b166233e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "character_profile_limits_b166233e",
+          "public",
+          "\"public\".\"Character\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"character_profile_limits_b166233e\" on \"Character\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"character_profile_limits_b166233e\"",
+        "sql": "ALTER TABLE \"public\".\"Character\" DROP CONSTRAINT \"character_profile_limits_b166233e\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"character_profile_limits_b166233e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "character_profile_limits_b166233e",
+          "public",
+          "\"public\".\"Character\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"character_profile_limits_b166233e\" on \"Character\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.PushDevice",
+    "label": "Create table \"PushDevice\"",
+    "summary": "Creates table \"PushDevice\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PushDevice"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PushDevice\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PushDevice\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PushDevice\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PushDevice\"",
+        "sql": "CREATE TABLE \"public\".\"PushDevice\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid DEFAULT (gen_random_uuid()) NOT NULL,\n  \"platform\" text NOT NULL,\n  \"sessionId\" uuid NOT NULL,\n  \"token\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"userId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"push_device_platform_57ee607f\" CHECK (\"platform\" IN ('android', 'ios')),\n  CONSTRAINT \"push_device_token_length_ddf67fc8\" CHECK (length(\"token\") BETWEEN 1 AND 4096)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PushDevice\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PushDevice\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PushDevice\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.birthday",
+    "label": "Add column \"birthday\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "birthday",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"birthday\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "birthday"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"birthday\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"birthday\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"birthday\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"birthday\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "birthday"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"birthday\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"birthday\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "birthday",
+          "date"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserSettings.inactivityNotifiedAt",
+    "label": "Add column \"inactivityNotifiedAt\" to \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "inactivityNotifiedAt",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"inactivityNotifiedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "inactivityNotifiedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"inactivityNotifiedAt\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"inactivityNotifiedAt\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\" ADD COLUMN \"inactivityNotifiedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"inactivityNotifiedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "inactivityNotifiedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"inactivityNotifiedAt\" on \"UserSettings\""
+        }
+      },
+      {
+        "description": "verify column \"inactivityNotifiedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "inactivityNotifiedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.UserSettings.lastChatActivityAt",
+    "label": "Add column \"lastChatActivityAt\" to \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "lastChatActivityAt",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"lastChatActivityAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "lastChatActivityAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"lastChatActivityAt\" on \"UserSettings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"lastChatActivityAt\"",
+        "sql": "ALTER TABLE \"public\".\"UserSettings\" ADD COLUMN \"lastChatActivityAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"lastChatActivityAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "lastChatActivityAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"lastChatActivityAt\" on \"UserSettings\""
+        }
+      },
+      {
+        "description": "verify column \"lastChatActivityAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "UserSettings",
+          "lastChatActivityAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Character.character_profile_limits_bf097a1d",
+    "label": "Add check constraint \"character_profile_limits_bf097a1d\" on \"Character\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "character_profile_limits_bf097a1d",
+        "table": "Character"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"character_profile_limits_bf097a1d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "character_profile_limits_bf097a1d",
+          "public",
+          "\"public\".\"Character\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"character_profile_limits_bf097a1d\" on \"Character\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"character_profile_limits_bf097a1d\"",
+        "sql": "ALTER TABLE \"public\".\"Character\" ADD CONSTRAINT \"character_profile_limits_bf097a1d\" CHECK (length(\"name\") <= 60 AND length(\"bio\") <= 800 AND length(\"personality\") <= 500 AND cardinality(\"styleRules\") <= 30 AND (\"gender\" IS NULL OR length(\"gender\") <= 40) AND (\"userNickname\" IS NULL OR length(\"userNickname\") <= 60) AND (\"additionalPrompt\" IS NULL OR length(\"additionalPrompt\") <= 4000))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"character_profile_limits_bf097a1d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "character_profile_limits_bf097a1d",
+          "public",
+          "\"public\".\"Character\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.PushDevice.PushDevice_token_key",
+    "label": "Add unique constraint on \"PushDevice\" (token)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PushDevice_token_key",
+        "table": "PushDevice"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PushDevice_token_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PushDevice_token_key",
+          "public",
+          "\"public\".\"PushDevice\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PushDevice_token_key\" on \"PushDevice\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PushDevice_token_key\"",
+        "sql": "ALTER TABLE \"public\".\"PushDevice\" ADD CONSTRAINT \"PushDevice_token_key\" UNIQUE (\"token\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PushDevice_token_key\" exists on (token)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PushDevice_token_key",
+          "public",
+          "\"public\".\"PushDevice\"",
+          "u",
+          "[\"token\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.User.user_display_name_length_ecc9c3b7",
+    "label": "Add check constraint \"user_display_name_length_ecc9c3b7\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "user_display_name_length_ecc9c3b7",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"user_display_name_length_ecc9c3b7\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "user_display_name_length_ecc9c3b7",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"user_display_name_length_ecc9c3b7\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"user_display_name_length_ecc9c3b7\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"user_display_name_length_ecc9c3b7\" CHECK (\"displayName\" IS NULL OR length(\"displayName\") <= 60)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"user_display_name_length_ecc9c3b7\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "user_display_name_length_ecc9c3b7",
+          "public",
+          "\"public\".\"User\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PushDevice.PushDevice_sessionId_idx_29f415d4",
+    "label": "Create index \"PushDevice_sessionId_idx_29f415d4\" on \"PushDevice\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PushDevice_sessionId_idx_29f415d4",
+        "table": "PushDevice"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PushDevice_sessionId_idx_29f415d4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PushDevice_sessionId_idx_29f415d4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PushDevice_sessionId_idx_29f415d4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PushDevice_sessionId_idx_29f415d4\"",
+        "sql": "CREATE INDEX \"PushDevice_sessionId_idx_29f415d4\" ON \"public\".\"PushDevice\" (\"sessionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PushDevice_sessionId_idx_29f415d4\" exists on \"PushDevice\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PushDevice_sessionId_idx_29f415d4\"",
+          "i",
+          "I",
+          "\"public\".\"PushDevice\"",
+          "btree",
+          "[\"sessionId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PushDevice.PushDevice_userId_idx_a489d58a",
+    "label": "Create index \"PushDevice_userId_idx_a489d58a\" on \"PushDevice\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PushDevice_userId_idx_a489d58a",
+        "table": "PushDevice"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PushDevice_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PushDevice_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PushDevice_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PushDevice_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"PushDevice_userId_idx_a489d58a\" ON \"public\".\"PushDevice\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PushDevice_userId_idx_a489d58a\" exists on \"PushDevice\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PushDevice_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"PushDevice\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserSettings.user_settings_inactivity_sweep_62c06556",
+    "label": "Create index \"user_settings_inactivity_sweep_62c06556\" on \"UserSettings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "user_settings_inactivity_sweep_62c06556",
+        "table": "UserSettings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"user_settings_inactivity_sweep_62c06556\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"user_settings_inactivity_sweep_62c06556\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"user_settings_inactivity_sweep_62c06556\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"user_settings_inactivity_sweep_62c06556\"",
+        "sql": "CREATE INDEX \"user_settings_inactivity_sweep_62c06556\" ON \"public\".\"UserSettings\" (\"notificationEnabled\", \"lastChatActivityAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"user_settings_inactivity_sweep_62c06556\" exists on \"UserSettings\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"user_settings_inactivity_sweep_62c06556\"",
+          "i",
+          "I",
+          "\"public\".\"UserSettings\"",
+          "btree",
+          "[\"notificationEnabled\",\"lastChatActivityAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PushDevice.PushDevice_sessionId_fkey",
+    "label": "Add foreign key \"PushDevice_sessionId_fkey\" on \"PushDevice\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PushDevice_sessionId_fkey",
+        "table": "PushDevice"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PushDevice_sessionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PushDevice_sessionId_fkey",
+          "public",
+          "\"public\".\"PushDevice\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PushDevice_sessionId_fkey\" on \"PushDevice\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PushDevice_sessionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PushDevice\"\nADD CONSTRAINT \"PushDevice_sessionId_fkey\"\nFOREIGN KEY (\"sessionId\")\nREFERENCES \"public\".\"Session\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PushDevice_sessionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PushDevice_sessionId_fkey",
+          "public",
+          "\"public\".\"PushDevice\"",
+          "f",
+          "[\"sessionId\"]",
+          "\"public\".\"Session\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PushDevice.PushDevice_userId_fkey",
+    "label": "Add foreign key \"PushDevice_userId_fkey\" on \"PushDevice\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PushDevice_userId_fkey",
+        "table": "PushDevice"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PushDevice_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PushDevice_userId_fkey",
+          "public",
+          "\"public\".\"PushDevice\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PushDevice_userId_fkey\" on \"PushDevice\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PushDevice_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PushDevice\"\nADD CONSTRAINT \"PushDevice_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PushDevice_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PushDevice_userId_fkey",
+          "public",
+          "\"public\".\"PushDevice\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]
