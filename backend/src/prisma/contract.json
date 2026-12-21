@@ -76,6 +76,10 @@
       "model": "PasswordResetToken",
       "namespace": "public"
     },
+    "PushDevice": {
+      "model": "PushDevice",
+      "namespace": "public"
+    },
     "SafetyEvent": {
       "model": "SafetyEvent",
       "namespace": "public"
@@ -3452,6 +3456,126 @@
               "table": "PasswordResetToken"
             }
           },
+          "PushDevice": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "platform": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sessionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "token": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "session": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "sessionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Session",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "platform": {
+                  "column": "platform"
+                },
+                "sessionId": {
+                  "column": "sessionId"
+                },
+                "token": {
+                  "column": "token"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PushDevice"
+            }
+          },
           "SafetyEvent": {
             "fields": {
               "actionsTaken": {
@@ -3698,6 +3822,21 @@
               }
             },
             "relations": {
+              "pushDevices": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "sessionId"
+                  ]
+                },
+                "to": {
+                  "model": "PushDevice",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3749,6 +3888,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "birthday": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
                   "kind": "scalar"
                 }
               },
@@ -3897,6 +4043,21 @@
                   "namespace": "public"
                 }
               },
+              "pushDevices": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "PushDevice",
+                  "namespace": "public"
+                }
+              },
               "sessions": {
                 "cardinality": "1:N",
                 "on": {
@@ -3933,6 +4094,9 @@
               "fields": {
                 "avatarAssetId": {
                   "column": "avatarAssetId"
+                },
+                "birthday": {
+                  "column": "birthday"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -4000,6 +4164,26 @@
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
+                }
+              },
+              "inactivityNotifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "lastChatActivityAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "notificationEnabled": {
@@ -4111,6 +4295,12 @@
                 "id": {
                   "column": "id"
                 },
+                "inactivityNotifiedAt": {
+                  "column": "inactivityNotifiedAt"
+                },
+                "lastChatActivityAt": {
+                  "column": "lastChatActivityAt"
+                },
                 "notificationEnabled": {
                   "column": "notificationEnabled"
                 },
@@ -4213,8 +4403,8 @@
                   "prefix": "character_name_not_blank"
                 },
                 {
-                  "expression": "length(\"name\") <= 60 AND length(\"bio\") <= 2000 AND length(\"personality\") <= 2000 AND cardinality(\"styleRules\") <= 30 AND (\"gender\" IS NULL OR length(\"gender\") <= 40) AND (\"userNickname\" IS NULL OR length(\"userNickname\") <= 60) AND (\"additionalPrompt\" IS NULL OR length(\"additionalPrompt\") <= 4000)",
-                  "name": "character_profile_limits_b166233e",
+                  "expression": "length(\"name\") <= 60 AND length(\"bio\") <= 800 AND length(\"personality\") <= 500 AND cardinality(\"styleRules\") <= 30 AND (\"gender\" IS NULL OR length(\"gender\") <= 40) AND (\"userNickname\" IS NULL OR length(\"userNickname\") <= 60) AND (\"additionalPrompt\" IS NULL OR length(\"additionalPrompt\") <= 4000)",
+                  "name": "character_profile_limits_bf097a1d",
                   "prefix": "character_profile_limits"
                 },
                 {
@@ -7013,6 +7203,147 @@
                 }
               ]
             },
+            "PushDevice": {
+              "checks": [
+                {
+                  "expression": "\"platform\" IN ('android', 'ios')",
+                  "name": "push_device_platform_57ee607f",
+                  "prefix": "push_device_platform"
+                },
+                {
+                  "expression": "length(\"token\") BETWEEN 1 AND 4096",
+                  "name": "push_device_token_length_ddf67fc8",
+                  "prefix": "push_device_token_length"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "platform": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sessionId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "token": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "userId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PushDevice_sessionId_idx_29f415d4"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "sessionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PushDevice"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Session"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PushDevice_userId_idx_a489d58a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PushDevice"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "sessionId"
+                  ],
+                  "name": "PushDevice_sessionId_idx_29f415d4",
+                  "prefix": "PushDevice_sessionId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "PushDevice_userId_idx_a489d58a",
+                  "prefix": "PushDevice_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "token"
+                  ]
+                }
+              ]
+            },
             "SafetyEvent": {
               "checks": [
                 {
@@ -7353,6 +7684,11 @@
             "User": {
               "checks": [
                 {
+                  "expression": "\"displayName\" IS NULL OR length(\"displayName\") <= 60",
+                  "name": "user_display_name_length_ecc9c3b7",
+                  "prefix": "user_display_name_length"
+                },
+                {
                   "expression": "position('@' in \"email\") > 0",
                   "name": "user_email_has_at_dbc20458",
                   "prefix": "user_email_has_at"
@@ -7392,6 +7728,11 @@
                 "avatarAssetId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "birthday": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
                   "nullable": true
                 },
                 "createdAt": {
@@ -7567,6 +7908,22 @@
                   },
                   "nullable": false
                 },
+                "inactivityNotifiedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "lastChatActivityAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "notificationEnabled": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -7690,6 +8047,15 @@
                   ],
                   "name": "UserSettings_activeCharacterId_userId_idx_95f35ee0",
                   "prefix": "UserSettings_activeCharacterId_userId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "notificationEnabled",
+                    "lastChatActivityAt"
+                  ],
+                  "name": "user_settings_inactivity_sweep_62c06556",
+                  "prefix": "user_settings_inactivity_sweep",
                   "unique": false
                 }
               ],
@@ -7840,10 +8206,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "eac1b6f970109effe84f320c54c8eadfdf25a8e47ba0b328bcb41100c248e706"
+    "storageHash": "70159ac5704810aec93a5040769ae00bc5c10ed9d888e529b3ce5c74aed4cd04"
   },
   "execution": {
-    "executionHash": "28d30d3e95f1193fe8854a78085e149e93cff314aeb0b491aee25a475664888b",
+    "executionHash": "d1805e73af09d4e81e1da70b62cff132e7ccb672872221a1b767f4b1ffc76b40",
     "mutations": {
       "defaults": [
         {
@@ -8510,6 +8876,52 @@
           "ref": {
             "entry": "PasswordResetToken",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PushDevice",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PushDevice",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PushDevice",
+            "field": "updatedAt",
             "namespace": "public"
           }
         },

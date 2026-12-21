@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Bottom input bar: a white pill text field with the send button inside it.
 ///
@@ -69,8 +69,9 @@ class _ChatInputState extends State<ChatInput> {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Container(
-      color: AppColors.inputSection,
+      color: p.inputSection,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -79,7 +80,7 @@ class _ChatInputState extends State<ChatInput> {
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.only(left: 18, right: 5),
             decoration: BoxDecoration(
-              color: AppColors.inputField,
+              color: p.inputField,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Row(
@@ -97,18 +98,18 @@ class _ChatInputState extends State<ChatInput> {
                     inputFormatters: [
                       LengthLimitingTextInputFormatter(widget.maxLength),
                     ],
-                    cursorColor: AppColors.sendButton,
-                    style: const TextStyle(
+                    cursorColor: p.accent,
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.35,
-                      color: AppColors.textPrimary,
+                      color: p.textPrimary,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Type a message...',
-                      hintStyle: TextStyle(color: AppColors.hint),
+                      hintStyle: TextStyle(color: p.hint),
                       border: InputBorder.none,
                       isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
                 ),
@@ -136,6 +137,7 @@ class CancelButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Semantics(
       button: true,
       label: 'Cancel request',
@@ -150,19 +152,19 @@ class CancelButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.sendButton),
+                border: Border.all(color: p.accent),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.stop_rounded, size: 18, color: AppColors.sendButton),
-                  SizedBox(width: 4),
+                  Icon(Icons.stop_rounded, size: 18, color: p.accent),
+                  const SizedBox(width: 4),
                   Text(
                     'Cancel',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.sendButton,
+                      color: p.accent,
                     ),
                   ),
                 ],
@@ -187,6 +189,7 @@ class SendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Semantics(
       button: true,
       enabled: active,
@@ -201,9 +204,7 @@ class SendButton extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: active
-                ? AppColors.sendButton
-                : AppColors.sendButton.withValues(alpha: 0),
+            color: active ? p.accent : p.accent.withValues(alpha: 0),
           ),
           child: AnimatedScale(
             duration: _duration,
@@ -211,7 +212,7 @@ class SendButton extends StatelessWidget {
             child: TweenAnimationBuilder<Color?>(
               duration: _duration,
               tween: ColorTween(
-                end: active ? AppColors.inputField : AppColors.sendButton,
+                end: active ? p.onAccent : p.accent,
               ),
               builder: (context, color, _) => Padding(
                 // Nudge the paper-plane so it looks centred in the circle.

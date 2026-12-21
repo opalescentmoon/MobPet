@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
+import { ApiError } from '../errors.js';
 import type { AppEnv } from '../types/app.types.js';
 import { AIServiceError } from '../services/ai/ai.service.js';
 import { ChatGenerationError } from '../services/chat.service.js';
@@ -25,6 +26,11 @@ export function errorBody(
 export function createErrorHandler() {
   return (err: Error, c: Context<AppEnv>) => {
     const requestId = c.get('requestId');
+
+    if (err instanceof ApiError) {
+      if (err.retryAfterS) c.header('Retry-After', String(err.retryAfterS));
+      return c.json(errorBody(err.code, err.message), err.status);
+    }
 
     if (err instanceof HTTPException) {
       // e.g. malformed JSON from the validator.

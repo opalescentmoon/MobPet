@@ -2,10 +2,14 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { optionalAuth } from '../middleware/auth.js';
 import { errorBody } from '../middleware/error-handler.js';
+import type { AuthService } from '../services/auth/auth.service.js';
 import { IdempotencyConflictError, IdempotencyStore } from '../services/idempotency.service.js';
 import type { ChatResult, ChatService } from '../services/chat.service.js';
+import type { ProfileService } from '../services/profile.service.js';
 import type { AppEnv } from '../types/app.types.js';
+import type { CharacterProfile } from '../types/character.types.js';
 import type { ChatRequest, ChatSuccessResponse } from '../types/chat.types.js';
 
 // Note: no .trim() / transforms on `message` or `history` content. The
@@ -18,8 +22,9 @@ const optionalText = (max: number) => z.string().max(max).optional();
 export const CharacterProfileSchema = z.object({
   name: nonBlank(60),
   gender: optionalText(40),
-  bio: optionalText(2000),
-  personality: optionalText(2000),
+  // Same limits as the Bot Profile page and the Character CHECK.
+  bio: optionalText(800),
+  personality: optionalText(500),
   // Accept a single string or a list for convenience; normalize to a list.
   styleRules: z
     .union([z.string().max(2000), z.array(z.string().max(500)).max(30)])
@@ -31,7 +36,9 @@ export const CharacterProfileSchema = z.object({
 
 export const ChatRequestSchema = z.object({
   message: nonBlank(4000),
-  character: CharacterProfileSchema,
+  // Required for anonymous requests. A signed-in request may omit it: the
+  // server always uses the profile saved in the database instead.
+  character: CharacterProfileSchema.optional(),
   history: z
     .array(
       z.object({
@@ -48,14 +55,22 @@ export const ChatRequestSchema = z.object({
 export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 const IdempotencyKeySchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
 
+export interface ChatRouteAccounts {
+  auth: AuthService;
+  profile: ProfileService;
+}
+
 export function createChatRoutes(
   chatService: ChatService,
   idempotency: IdempotencyStore<ChatResult> = new IdempotencyStore<ChatResult>(),
+  accounts?: ChatRouteAccounts,
 ) {
   const routes = new Hono<AppEnv>();
 
   routes.post(
     '/',
+    // A valid session switches to the saved profile; a bad token is a 401.
+    optionalAuth(accounts?.auth),
     zValidator('json', ChatRequestSchema, (result, c) => {
       if (!result.success) {
         return c.json(
@@ -81,12 +96,36 @@ export function createChatRoutes(
           messageChars: body.message.length,
         }),
       );
+      const auth = c.get('auth');
+      let character: CharacterProfile;
+      if (auth && accounts) {
+        // The latest saved Bot Profile and nickname, read now, so an edit
+        // applies to this very message. Whatever the client sent is ignored.
+        character = await accounts.profile.resolveChatProfile(auth.userId);
+        // Server time; AI replies and notifications never count as activity.
+        await accounts.profile.recordChatActivity(auth.userId);
+      } else if (body.character) {
+        character = body.character;
+      } else {
+        return c.json(
+          errorBody('INVALID_REQUEST', 'The request body is invalid.', {
+            details: [{ path: 'character', message: 'Required when not signed in' }],
+          }),
+          400,
+        );
+      }
+
       const request: ChatRequest = {
         message: body.message,
-        character: body.character,
+        character,
         history: body.history,
         ...(body.locale ? { locale: body.locale } : {}),
       };
+      // Retries of one signed-in submission must match even if the profile was
+      // edited in between, so the server-side profile is not fingerprinted.
+      const fingerprint = auth
+        ? JSON.stringify({ message: body.message, history: body.history, locale: body.locale })
+        : JSON.stringify(request);
 
       const rawKey = c.req.header(IDEMPOTENCY_HEADER);
       let result: ChatResult;
@@ -100,7 +139,9 @@ export function createChatRoutes(
         try {
           // A retry of a running request waits for it; a retry of a finished
           // one gets the stored reply. Neither starts another generation.
-          const { value, replayed } = await idempotency.run(key.data, JSON.stringify(request), () =>
+          // Keys are scoped per user, so two accounts can never collide.
+          const scopedKey = auth ? `${auth.userId}:${key.data}` : key.data;
+          const { value, replayed } = await idempotency.run(scopedKey, fingerprint, () =>
             chatService.reply(request, c.get('requestId')),
           );
           result = value;

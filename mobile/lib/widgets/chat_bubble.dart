@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/chat_message.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Max bubble width as a fraction of the screen, so long messages stay
 /// readable on small phones.
@@ -22,13 +22,14 @@ class ChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUser = message.isUser;
+    final p = MobPetPalette.of(context);
     final maxWidth = MediaQuery.sizeOf(context).width * kBubbleMaxWidthFactor;
 
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: maxWidth),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       decoration: BoxDecoration(
-        color: isUser ? AppColors.userBubble : AppColors.botBubble,
+        color: isUser ? p.userBubble : p.botBubble,
         borderRadius: BorderRadius.only(
           topLeft: _radius,
           topRight: _radius,
@@ -37,12 +38,12 @@ class ChatBubble extends StatelessWidget {
         ),
         border: isUser
             ? null
-            : Border.all(color: Colors.black.withValues(alpha: 0.04)),
+            : Border.all(color: p.bubbleBorder),
         boxShadow: isUser
             ? null
-            : const [
+            : [
                 BoxShadow(
-                  color: AppColors.shadow,
+                  color: p.shadow,
                   blurRadius: 6,
                   offset: Offset(0, 1.5),
                 ),
@@ -55,16 +56,16 @@ class ChatBubble extends StatelessWidget {
         children: [
           Text(
             message.text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               height: 1.35,
-              color: AppColors.textPrimary,
+              color: p.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             formatTime(message.timestamp),
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 11, color: p.textSecondary),
           ),
         ],
       ),
@@ -88,16 +89,14 @@ class ChatBubble extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4, right: 4),
               child: GestureDetector(
                 onTap: onRetry,
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.refresh_rounded,
-                        size: 14, color: AppColors.sendButton),
-                    SizedBox(width: 4),
+                    Icon(Icons.refresh_rounded, size: 14, color: p.accent),
+                    const SizedBox(width: 4),
                     Text(
                       'Not delivered · Tap to retry',
-                      style:
-                          TextStyle(fontSize: 11, color: AppColors.sendButton),
+                      style: TextStyle(fontSize: 11, color: p.accent),
                     ),
                   ],
                 ),
@@ -117,6 +116,7 @@ class ChatNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Center(
       child: Container(
         constraints: BoxConstraints(
@@ -124,16 +124,16 @@ class ChatNotice extends StatelessWidget {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.headerBackground.withValues(alpha: 0.55),
+          color: p.headerBackground.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
           message.text,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             height: 1.3,
-            color: AppColors.textSecondary,
+            color: p.textSecondary,
           ),
         ),
       ),

@@ -6,7 +6,7 @@ import '../models/character.dart';
 import '../services/chat_service.dart';
 import '../services/message_filter.dart';
 import '../services/mock_chat_service.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../widgets/chat_header.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/chat_message_list.dart';
@@ -24,9 +24,17 @@ class ChatPage extends StatefulWidget {
     this.chatService,
     this.messageFilter,
     this.launchPhone = defaultPhoneLauncher,
+    this.onOpenBotProfile,
+    this.onOpenSettings,
   });
 
   final Character character;
+
+  /// Tapping the companion's avatar opens the Bot Profile page.
+  final VoidCallback? onOpenBotProfile;
+
+  /// The settings button in the header opens User Settings.
+  final VoidCallback? onOpenSettings;
   final ChatService? chatService;
   final MessageFilter? messageFilter;
   final PhoneLauncher launchPhone;
@@ -41,6 +49,13 @@ class _ChatPageState extends State<ChatPage> {
     chatService: widget.chatService ?? MockChatService(),
     messageFilter: widget.messageFilter ?? const InputValidationFilter(),
   );
+
+  @override
+  void didUpdateWidget(ChatPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The conversation stays; only the companion's identity is refreshed.
+    _controller.character = widget.character;
+  }
 
   @override
   void dispose() {
@@ -59,13 +74,12 @@ class _ChatPageState extends State<ChatPage> {
     final character = widget.character;
     final avatarAsset = character.avatarAsset;
     final canPop = Navigator.of(context).canPop();
+    final p = MobPetPalette.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value: p.overlayStyle,
       child: Scaffold(
-        backgroundColor: AppColors.chatBackground,
+        backgroundColor: p.chatBackground,
         resizeToAvoidBottomInset: true, // Keyboard pushes the input up.
         body: ListenableBuilder(
           listenable: _controller,
@@ -75,6 +89,8 @@ class _ChatPageState extends State<ChatPage> {
                 name: character.name,
                 avatar: avatarAsset == null ? null : AssetImage(avatarAsset),
                 onBack: canPop ? () => Navigator.of(context).maybePop() : null,
+                onAvatarTap: widget.onOpenBotProfile,
+                onSettingsTap: widget.onOpenSettings,
               ),
               Expanded(
                 child: ChatMessageList(
@@ -87,15 +103,14 @@ class _ChatPageState extends State<ChatPage> {
               if (_controller.statusText != null)
                 Container(
                   width: double.infinity,
-                  color: AppColors.inputSection,
+                  color: p.inputSection,
                   padding: const EdgeInsets.only(top: 6),
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
                       _controller.statusText!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.hint),
+                      style: TextStyle(fontSize: 12, color: p.hint),
                     ),
                   ),
                 ),

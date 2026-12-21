@@ -4,10 +4,13 @@ Source of truth: [`src/prisma/contract.prisma`](../src/prisma/contract.prisma).
 Generated: `src/prisma/contract.json` and `contract.d.ts` (`npm run contract:emit`).
 Migrations: [`migrations/app/`](../migrations/app) (planned offline, applied with `prisma db migrate`).
 
-22 tables, 13 text+CHECK enums, 38 foreign keys (15 composite), 53 CHECK
-constraints, 30 unique constraints (plus 2 partial unique indexes), 91 indexes
-(including the 22 primary keys). PostgreSQL 15 or newer. Counts are measured
-on a database built from `migrations/`:
+23 tables, 13 text+CHECK enums, 40 foreign keys (15 composite), 56 CHECK
+constraints, 31 unique constraints (plus 2 partial unique indexes), 96 indexes
+(including the 23 primary keys). PostgreSQL 15 or newer. The counts up to
+migration 5 were measured on a database built from `migrations/`; migration 6
+adds 1 table, 2 foreign keys, 3 CHECKs (and replaces one), 1 unique constraint
+and 5 indexes, and has **not yet been applied to a live database** (no
+`DATABASE_URL` was available when it was written):
 
 1. `init_schema` (166 operations);
 2. `generation_lease_token` (2 operations: the `leaseToken` column and its CHECK);
@@ -24,6 +27,15 @@ on a database built from `migrations/`:
 5. `password_reset_lock_until` (3 operations): the lock column becomes
    `passwordResetLockedUntil` (a rename that keeps its data, so the wait can
    grow with every wrong email) and the CHECK is re-created against it.
+6. `profile_settings_push` (Bot Profile, User Settings, push): adds the
+   `PushDevice` table, `User.birthday` (`date`), the CHECK
+   `user_display_name_length` (the nickname, at most 60),
+   `UserSettings.lastChatActivityAt` and `UserSettings.inactivityNotifiedAt`
+   with the index `user_settings_inactivity_sweep`, and tightens
+   `character_profile_limits` to bio 800 and personality 500 (the Bot Profile
+   page's limits). The tightened CHECK is validated when it is added, so it
+   fails on a database that already holds a longer bio or personality
+   (none exists: every database so far has an empty `Character` table).
 
 ## 0. Product decisions this schema follows
 
@@ -49,6 +61,8 @@ erDiagram
   User ||--o| UserSettings : has
   User ||--o{ Session : "signs in with"
   User ||--o{ PasswordResetToken : has
+  User ||--o{ PushDevice : "receives push on"
+  Session ||--o{ PushDevice : "registered by"
   User ||--o{ Character : owns
   User ||--o{ Conversation : has
   User |o--o{ MediaAsset : "uploads (ownerId)"
@@ -94,6 +108,8 @@ erDiagram
     text username UK "lower-case, 3-30 chars, no @ (CHECKs)"
     text email UK "lower-case, contains @ (CHECKs)"
     text passwordHash "required (hash only)"
+    text displayName "the nickname the companion uses, <= 60"
+    date birthday "date only, never in the future (API)"
     int passwordResetFailedAttempts "wrong emails in a password reset, default 0"
     timestamptz passwordResetLockedUntil "email attempts refused until then"
     timestamptz deletedAt "soft delete"
@@ -103,6 +119,17 @@ erDiagram
     uuid userId UK
     bool overlayEnabled "default false"
     uuid activeCharacterId FK "(activeCharacterId,userId) -> Character(id,ownerId)"
+    text theme "SYSTEM LIGHT DARK (Color Appearance)"
+    bool notificationEnabled "inactivity notifications on/off"
+    timestamptz lastChatActivityAt "server time of the latest user chat message"
+    timestamptz inactivityNotifiedAt "quiet period already notified"
+  }
+  PushDevice {
+    uuid id PK
+    uuid userId FK
+    uuid sessionId FK
+    text token UK "FCM device token"
+    text platform "android ios"
   }
   Character {
     uuid id PK
@@ -156,7 +183,7 @@ erDiagram
 
 | Module | Tables |
 | --- | --- |
-| A. Auth | `User`, `UserSettings`, `Session`, `PasswordResetToken` |
+| A. Auth | `User`, `UserSettings`, `Session`, `PasswordResetToken`, `PushDevice` |
 | B. Characters | `CharacterTemplate`, `Character`, `CharacterPromptVersion`, `CharacterAsset` |
 | C. Chat | `Conversation`, `Message`, `ConversationSummary`, `GenerationRequest` |
 | D. Memory | `CharacterMemory`, `MemorySource` |
@@ -185,12 +212,42 @@ A single multi-line text column was rejected: the app and the prompt builder
 already treat each rule as a unit, and a text column would need a lossy
 newline-splitting convention. The other profile fields map directly:
 `additionalInstructions` (API) is `Character.additionalPrompt`. The CHECK
-`character_profile_limits` gives a stored character the same limits as the
-API (name 60, gender 40, nickname 60, bio and personality 2000, additional
-prompt 4000, at most 30 style rules); the per-rule limit (500 characters in the list form) cannot
-be a CHECK on an array and stays in the API validation. A single string of up
-to 2000 characters is stored as one array element. There is no character
-service yet, so nothing else needs to change.
+`character_profile_limits` keeps a stored character within the chat API's
+limits (name 60, gender 40, nickname 60, additional prompt 4000, at most 30
+style rules) and the Bot Profile page's tighter ones (bio 800, personality
+500; `CharacterProfileUpdateSchema` in `routes/me.routes.ts`); the per-rule
+limit (500 characters in the list form) cannot be a CHECK on an array and
+stays in the API validation. A single string of up to 2000 characters is
+stored as one array element.
+
+The Bot Profile page stores gender in the existing free-text column as
+`Male`, `Female` or `Non-binary`; "Unspecified" is NULL.
+`ProfileService.resolveChatProfile` reads the active character and the
+user's nickname (`User.displayName`, falling back to
+`Character.userNickname`) for every signed-in chat message, so an edit
+applies to the next reply. Every change of bio or personality also writes a
+`CharacterPromptVersion` snapshot in the same transaction.
+
+### Push devices and the 3-day inactivity notification
+
+- `PushDevice` holds one FCM token per signed-in device, tied to the session
+  that registered it (both foreign keys `ON DELETE CASCADE`). Signing out
+  removes the session's devices; changing the password removes every other
+  device; deleting the account removes all of them. A token registered by a
+  second account on the same device moves to that account.
+- `UserSettings.lastChatActivityAt` is set (server time) for every signed-in
+  user chat message, and clears `inactivityNotifiedAt`. AI replies and
+  notifications never touch it. NULL means the user never chatted, and such a
+  user is never notified.
+- The inactivity job (`services/notifications/inactivity-notifier.ts`)
+  claims a quiet period with one conditional UPDATE:
+  `SET "inactivityNotifiedAt" = now WHERE "userId" = $1 AND
+  "notificationEnabled" AND "lastChatActivityAt" = <value it read> AND
+  "inactivityNotifiedAt" IS NULL`. Only the caller that changes the row sends,
+  so two runs or two servers never notify one quiet period twice, and a user
+  who chatted or turned notifications off in the meantime is skipped. A
+  failed delivery releases the claim (`WHERE "inactivityNotifiedAt" = <claim
+  time>`), so a later run retries.
 
 ## 3. Ownership rules
 

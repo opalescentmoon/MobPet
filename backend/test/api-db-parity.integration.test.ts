@@ -17,8 +17,8 @@ const RUN = Math.random().toString(36).slice(2, 8);
 const TEXT_LIMITS: [apiField: string, column: string, max: number][] = [
   ['name', 'name', 60],
   ['gender', 'gender', 40],
-  ['bio', 'bio', 2000],
-  ['personality', 'personality', 2000],
+  ['bio', 'bio', 800],
+  ['personality', 'personality', 500],
   ['userNickname', 'userNickname', 60],
   ['additionalInstructions', 'additionalPrompt', 4000],
 ];

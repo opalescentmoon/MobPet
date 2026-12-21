@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Colour palette for the chat experience.
+/// The Light theme's colours, exactly as in the design spec.
 ///
-/// The first block are the exact colours from the design spec. The text
-/// colours below them are neutral, warm tones chosen so they never compete
-/// with the pastel pink theme.
+/// Widgets should paint with `MobPetPalette.of(context)` (theme/app_theme.dart)
+/// so the Dark theme applies too; these constants are the light values it
+/// starts from. The text colours below the spec block are neutral, warm tones
+/// chosen so they never compete with the pastel pink theme.
 abstract final class AppColors {
   // Spec colours.
   static const Color chatBackground = Color(0xFFF7F7F4);
@@ -14,6 +15,11 @@ abstract final class AppColors {
   static const Color inputField = Color(0xFFFFFFFF);
   static const Color inputSection = Color(0xFFFFD5D5);
   static const Color sendButton = Color(0xFFBF6565);
+
+  // Bot Profile and User Settings pages.
+  static const Color profileBackground = Color(0xFFFFD8E4);
+  static const Color profileAccent = Color(0xFFD17E7E);
+  static const Color profileField = Color(0xFFFFFFFF);
 
   // Supporting neutrals.
   static const Color textPrimary = Color(0xFF3F3436);

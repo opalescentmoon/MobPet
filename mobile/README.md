@@ -1,6 +1,8 @@
 # MobPet mobile
 
-Flutter app for the chibi AI companion. Right now it contains the chat page.
+Flutter app for the chibi AI companion: the chat (first screen), the Bot Profile
+(tap the companion's avatar or name), User Settings (the person icon at the top right),
+and sign-in.
 
 ## Run
 
@@ -21,6 +23,29 @@ flutter run --dart-define=CHAT_API_BASE_URL=http://localhost:3000  # iOS simulat
 - **`CHAT_LOCALE`** (default `id`) picks the region whose crisis contacts the backend returns.
 - **Plain `http://`** is allowed only for development: Android debug builds and iOS local networking. Use `https` in production.
 - **No API keys:** the app holds none. The backend keeps the Gemma credentials.
+
+### Two modes
+
+- **Offline preview** (no `CHAT_API_BASE_URL`): mock replies, and Bot Profile / User Settings edits
+  kept in memory. There is no account here, so Account Management is shown disabled and there is no
+  Sign Out.
+- **With a backend**: the sign-in screen comes first. The profile, settings and session live on the
+  server. The session token is kept in secure storage.
+
+### Push notifications (optional)
+
+The 3-day inactivity message needs Firebase. Create a Firebase project and add an Android app with
+package id `com.mobpet.mobile`. Then pass the app's **public** config as defines.
+No `google-services.json` and no Gradle plugin are needed:
+
+```sh
+flutter run --dart-define=CHAT_API_BASE_URL=http://10.0.2.2:3000 \
+  --dart-define=FIREBASE_API_KEY=... --dart-define=FIREBASE_APP_ID=1:...:android:... \
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=... --dart-define=FIREBASE_PROJECT_ID=...
+```
+
+Without these defines push stays off and everything else still works. The **service account**
+that sends messages goes in the backend's env (`FCM_SERVICE_ACCOUNT_FILE`), never in the app.
 
 **Mock triggers** (only with the mock service):
 - `simulate_error` shows the failed/retry state.

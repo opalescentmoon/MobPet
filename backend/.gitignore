@@ -15,6 +15,10 @@ node_modules/
 .env
 .env.production
 
+# Firebase service account keys (FCM): never commit
+*service-account*.json
+*firebase-adminsdk*.json
+
 # logs
 logs/
 *.log

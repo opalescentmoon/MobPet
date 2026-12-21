@@ -9,7 +9,13 @@ import { listUnverifiedContacts } from './config/crisis-contacts.js';
 import { ignoredLegacyVariables, loadConfig } from './config/env.js';
 import { GemmaService } from './services/ai/gemma.service.js';
 import { checkDb, closeDb, getDb, hasDatabaseUrl } from './prisma/db.js';
+import { PrismaAccountRepository } from './repositories/prisma-account.repository.js';
+import { AuthService } from './services/auth/auth.service.js';
 import { PlaceholderMessageClassifier } from './services/message-classifier.service.js';
+import { FcmPushSender, loadServiceAccount } from './services/notifications/fcm-push-sender.js';
+import { InactivityNotifier } from './services/notifications/inactivity-notifier.js';
+import { DisabledPushSender, type PushSender } from './services/notifications/push-sender.js';
+import { ProfileService } from './services/profile.service.js';
 
 let config;
 try {
@@ -40,19 +46,41 @@ const logger = {
     console.log(new Date().toISOString(), event, JSON.stringify(data)),
 };
 
-// The database is optional for now: /api/chat is anonymous and keeps its own
-// in-memory idempotency store. When DATABASE_URL is set the pool is created
-// (lazily connecting) and /health reports whether it answers.
-const database = hasDatabaseUrl()
-  ? (() => {
-      const db = getDb();
-      return { isReady: () => checkDb(db) };
-    })()
+// The database is optional: without it the server runs anonymous chat only.
+// When DATABASE_URL is set the pool is created (lazily connecting), /health
+// reports whether it answers, and accounts, the Bot Profile, User Settings and
+// the inactivity notifications are enabled.
+const db = hasDatabaseUrl() ? getDb() : undefined;
+const database = db ? { isReady: () => checkDb(db) } : undefined;
+if (!db) console.log('DATABASE_URL is not set: running without a database (anonymous chat only, no accounts).');
+
+let push: PushSender = new DisabledPushSender();
+if (config.FCM_SERVICE_ACCOUNT_FILE || config.FCM_SERVICE_ACCOUNT_JSON) {
+  try {
+    push = new FcmPushSender(
+      loadServiceAccount({ file: config.FCM_SERVICE_ACCOUNT_FILE, json: config.FCM_SERVICE_ACCOUNT_JSON }),
+    );
+  } catch (error) {
+    console.warn(`WARNING: push notifications disabled: ${(error as Error).message}`);
+  }
+} else {
+  console.log('FCM service account not configured: push notifications are disabled.');
+}
+
+const repository = db ? new PrismaAccountRepository(db) : undefined;
+const accounts = repository
+  ? {
+      auth: new AuthService(repository, { sessionTtlMs: config.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000 }),
+      profile: new ProfileService(repository),
+    }
   : undefined;
-if (!database) console.log('DATABASE_URL is not set: running without a database.');
+
+const inactivity = repository && push.enabled ? new InactivityNotifier(repository, push, { logger }) : undefined;
+inactivity?.start(config.INACTIVITY_CHECK_INTERVAL_MS);
 
 const app = createApp({
   database,
+  accounts,
   ai: new GemmaService({
     apiKey: config.GEMINI_API_KEY,
     model: config.GEMINI_MODEL,
@@ -94,6 +122,7 @@ function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`${signal} received: shutting down.`);
+  inactivity?.stop();
   server.close(() => {
     closeDb()
       .catch((error) => console.warn('Closing the database failed:', error instanceof Error ? error.message : error))

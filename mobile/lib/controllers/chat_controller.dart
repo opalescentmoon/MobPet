@@ -40,7 +40,7 @@ class _Submission {
 /// Widgets only call [send] / [retry] and listen for changes.
 class ChatController extends ChangeNotifier {
   ChatController({
-    required this.character,
+    required this._character,
     required this._chatService,
     required this._messageFilter,
     DateTime Function()? clock,
@@ -49,7 +49,17 @@ class ChatController extends ChangeNotifier {
   })  : _clock = clock ?? DateTime.now,
         _random = random ?? Random.secure();
 
-  final Character character;
+  Character _character;
+
+  /// The companion being chatted with. Replaced after a Bot Profile edit;
+  /// a signed-in backend always uses the saved profile anyway.
+  Character get character => _character;
+  set character(Character value) {
+    if (identical(value, _character)) return;
+    _character = value;
+    _notify();
+  }
+
   final ChatService _chatService;
   final MessageFilter _messageFilter;
   final DateTime Function() _clock;

@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'eac1b6f970109effe84f320c54c8eadfdf25a8e47ba0b328bcb41100c248e706'>;
+  StorageHashBase<'70159ac5704810aec93a5040769ae00bc5c10ed9d888e529b3ce5c74aed4cd04'>;
 export type ExecutionHash =
-  ExecutionHashBase<'28d30d3e95f1193fe8854a78085e149e93cff314aeb0b491aee25a475664888b'>;
+  ExecutionHashBase<'d1805e73af09d4e81e1da70b62cff132e7ccb672872221a1b767f4b1ffc76b40'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -855,6 +855,18 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_PushDevice = {
+    createdAt: FieldOutputTypes['public']['PushDevice']['createdAt'];
+    id: FieldOutputTypes['public']['PushDevice']['id'];
+    platform: FieldOutputTypes['public']['PushDevice']['platform'];
+    sessionId: FieldOutputTypes['public']['PushDevice']['sessionId'];
+    token: FieldOutputTypes['public']['PushDevice']['token'];
+    updatedAt: FieldOutputTypes['public']['PushDevice']['updatedAt'];
+    userId: FieldOutputTypes['public']['PushDevice']['userId'];
+    session: public_Session;
+    user: public_User;
+    readonly [RelationKeys]?: 'session' | 'user';
+  };
   export type public_SafetyEvent = {
     actionsTaken: FieldOutputTypes['public']['SafetyEvent']['actionsTaken'];
     categories: FieldOutputTypes['public']['SafetyEvent']['categories'];
@@ -879,11 +891,13 @@ export namespace Models {
     revokedAt: FieldOutputTypes['public']['Session']['revokedAt'];
     tokenHash: FieldOutputTypes['public']['Session']['tokenHash'];
     userId: FieldOutputTypes['public']['Session']['userId'];
+    pushDevices: public_PushDevice[];
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'pushDevices' | 'user';
   };
   export type public_User = {
     avatarAssetId: FieldOutputTypes['public']['User']['avatarAssetId'];
+    birthday: FieldOutputTypes['public']['User']['birthday'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     deletedAt: FieldOutputTypes['public']['User']['deletedAt'];
     displayName: FieldOutputTypes['public']['User']['displayName'];
@@ -898,16 +912,25 @@ export namespace Models {
     characters: public_Character[];
     conversations: public_Conversation[];
     mediaAssets: public_MediaAsset[];
+    pushDevices: public_PushDevice[];
     sessions: public_Session[];
     settings: public_UserSettings | null;
     readonly [RelationKeys]?:
-      'avatarAsset' | 'characters' | 'conversations' | 'mediaAssets' | 'sessions' | 'settings';
+      | 'avatarAsset'
+      | 'characters'
+      | 'conversations'
+      | 'mediaAssets'
+      | 'pushDevices'
+      | 'sessions'
+      | 'settings';
   };
   export type public_UserSettings = {
     accessibilitySettings: FieldOutputTypes['public']['UserSettings']['accessibilitySettings'];
     activeCharacterId: FieldOutputTypes['public']['UserSettings']['activeCharacterId'];
     createdAt: FieldOutputTypes['public']['UserSettings']['createdAt'];
     id: FieldOutputTypes['public']['UserSettings']['id'];
+    inactivityNotifiedAt: FieldOutputTypes['public']['UserSettings']['inactivityNotifiedAt'];
+    lastChatActivityAt: FieldOutputTypes['public']['UserSettings']['lastChatActivityAt'];
     notificationEnabled: FieldOutputTypes['public']['UserSettings']['notificationEnabled'];
     overlayEnabled: FieldOutputTypes['public']['UserSettings']['overlayEnabled'];
     privacySettings: FieldOutputTypes['public']['UserSettings']['privacySettings'];
@@ -941,6 +964,7 @@ export declare const models: {
     Outfit: Models.public_Outfit;
     OutfitItem: Models.public_OutfitItem;
     PasswordResetToken: Models.public_PasswordResetToken;
+    PushDevice: Models.public_PushDevice;
     SafetyEvent: Models.public_SafetyEvent;
     Session: Models.public_Session;
     User: Models.public_User;
@@ -2973,6 +2997,102 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly PushDevice: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly platform: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sessionId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly token: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['token'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'PushDevice_sessionId_idx_29f415d4';
+                  readonly prefix: 'PushDevice_sessionId_idx';
+                  readonly columns: readonly ['sessionId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PushDevice_userId_idx_a489d58a';
+                  readonly prefix: 'PushDevice_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PushDevice';
+                    readonly columns: readonly ['sessionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Session';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PushDevice';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly SafetyEvent: {
               columns: {
                 readonly actionsTaken: {
@@ -3211,6 +3331,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly birthday: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -3350,6 +3476,20 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly inactivityNotifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly lastChatActivityAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly notificationEnabled: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
@@ -3422,6 +3562,12 @@ type ContractBase = Omit<
                   readonly name: 'UserSettings_activeCharacterId_userId_idx_95f35ee0';
                   readonly prefix: 'UserSettings_activeCharacterId_userId_idx';
                   readonly columns: readonly ['activeCharacterId', 'userId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'user_settings_inactivity_sweep_62c06556';
+                  readonly prefix: 'user_settings_inactivity_sweep';
+                  readonly columns: readonly ['notificationEnabled', 'lastChatActivityAt'];
                   readonly unique: false;
                 },
               ];
@@ -3614,6 +3760,10 @@ type ContractBase = Omit<
     readonly PasswordResetToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PasswordResetToken';
+    };
+    readonly PushDevice: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PushDevice';
     };
     readonly SafetyEvent: {
       readonly namespace: 'public' & NamespaceId;
@@ -5496,6 +5646,82 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly PushDevice: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly platform: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sessionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly token: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly session: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Session';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sessionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PushDevice';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly platform: { readonly column: 'platform' };
+                readonly sessionId: { readonly column: 'sessionId' };
+                readonly token: { readonly column: 'token' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly SafetyEvent: {
             readonly fields: {
               readonly actionsTaken: {
@@ -5652,6 +5878,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly pushDevices: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PushDevice';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sessionId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -5681,6 +5918,10 @@ type ContractBase = Omit<
               readonly avatarAssetId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly birthday: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -5785,6 +6026,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['ownerId'];
                 };
               };
+              readonly pushDevices: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PushDevice';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly sessions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5814,6 +6066,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly avatarAssetId: { readonly column: 'avatarAssetId' };
+                readonly birthday: { readonly column: 'birthday' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly displayName: { readonly column: 'displayName' };
@@ -5850,6 +6103,22 @@ type ContractBase = Omit<
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly inactivityNotifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly lastChatActivityAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly notificationEnabled: {
                 readonly nullable: false;
@@ -5915,6 +6184,8 @@ type ContractBase = Omit<
                 readonly activeCharacterId: { readonly column: 'activeCharacterId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly inactivityNotifiedAt: { readonly column: 'inactivityNotifiedAt' };
+                readonly lastChatActivityAt: { readonly column: 'lastChatActivityAt' };
                 readonly notificationEnabled: { readonly column: 'notificationEnabled' };
                 readonly overlayEnabled: { readonly column: 'overlayEnabled' };
                 readonly privacySettings: { readonly column: 'privacySettings' };
@@ -6717,6 +6988,43 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'PasswordResetToken';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PushDevice';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PushDevice';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PushDevice';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

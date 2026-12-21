@@ -175,7 +175,12 @@ model User {
   // 0 and clears the lock time.
   passwordResetFailedAttempts Int       @default(0)
   passwordResetLockedUntil    DateTime?
+  // The user's nickname: what their companion calls them. Shown and edited on
+  // the User Settings page, and filled into {{user}} in the chat prompt.
   displayName     String?
+  // Calendar date only (no time, no timezone), read as "YYYY-MM-DD", so it can
+  // never shift by a day. The API refuses a future date.
+  birthday        Date?
   avatarAssetId   Uuid?
   createdAt       CreatedTs
   updatedAt       UpdatedTs
@@ -187,8 +192,10 @@ model User {
   characters   Character[]
   conversations Conversation[]
   mediaAssets  MediaAsset[] @relation("AssetOwner")
+  pushDevices  PushDevice[]
 
   @@check(expression: sql`"email" = lower("email") AND length("email") > 0`, name: "user_email_normalized")
+  @@check(expression: sql`"displayName" IS NULL OR length("displayName") <= 60`, name: "user_display_name_length")
   // Login tells a username from an email by the "@", so an email must have one.
   @@check(expression: sql`position('@' in "email") > 0`, name: "user_email_has_at")
   @@check(expression: sql`"passwordResetFailedAttempts" >= 0`, name: "user_reset_attempts_non_negative")
@@ -214,6 +221,14 @@ model UserSettings {
   // DELETE, not to soft deletion, so the app must clear this field when it
   // deletes (or soft-deletes) that character.
   activeCharacterId     Uuid?
+  // Server time of the user's latest chat message (never the device clock, and
+  // never an AI reply or a notification). Drives the 3-day inactivity
+  // notification. NULL until the user has chatted once.
+  lastChatActivityAt    DateTime?
+  // Set when the inactivity notification for the current quiet period was
+  // claimed or sent; a new chat message clears it. At most one notification is
+  // sent per quiet period.
+  inactivityNotifiedAt  DateTime?
   createdAt             CreatedTs
   updatedAt             UpdatedTs
 
@@ -221,6 +236,9 @@ model UserSettings {
   // (activeCharacterId, userId) must be an existing (id, ownerId) pair. While
   // activeCharacterId is NULL the foreign key is not checked.
   activeCharacter Character? @relation(fields: [activeCharacterId, userId], references: [id, ownerId], onDelete: Restrict)
+
+  // The inactivity scheduler's sweep: users with notifications on, quiet since before the cutoff.
+  @@index([notificationEnabled, lastChatActivityAt], name: "user_settings_inactivity_sweep")
 }
 
 // Only the SHA-256 (or similar) hash of the opaque session token is stored.
@@ -233,7 +251,8 @@ model Session {
   createdAt  CreatedTs
   revokedAt  DateTime?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade, index: false)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade, index: false)
+  pushDevices PushDevice[]
 
   @@index([userId, expiresAt])
   @@check(expression: sql`"expiresAt" > "createdAt"`, name: "session_expires_after_created")
@@ -254,6 +273,28 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// A push notification token (Firebase Cloud Messaging) of one signed-in
+// device. Tied to the session that registered it, so signing out, changing the
+// password or deleting the account removes it with the session's other
+// rights. The token is not a secret credential, but it is still never logged.
+// A token moves to the newest account that registers it on that device.
+model PushDevice {
+  id        Uuid      @id @default(sql`gen_random_uuid()`) @onCreate(uuid(7))
+  userId    Uuid
+  sessionId Uuid
+  token     String    @unique
+  // "android" or "ios" (CHECK below).
+  platform  String
+  createdAt CreatedTs
+  updatedAt UpdatedTs
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@check(expression: sql`length("token") BETWEEN 1 AND 4096`, name: "push_device_token_length")
+  @@check(expression: sql`"platform" IN ('android', 'ios')`, name: "push_device_platform")
 }
 
 // ===========================================================================
@@ -332,10 +373,12 @@ model Character {
   @@index([ownerId, slot], unique: true, where: sql`"deletedAt" IS NULL`, name: "character_owner_slot_unique")
   @@check(expression: sql`"slot" BETWEEN 1 AND 3`, name: "character_slot_range")
   @@check(expression: sql`length(btrim("name")) > 0`, name: "character_name_not_blank")
-  // Same limits as the chat API (ChatRequestSchema in routes/chat.routes.ts),
-  // so a stored character can always be sent back to the API unchanged. The
-  // per-rule limit (500 characters) cannot be a CHECK on an array and stays in the API.
-  @@check(expression: sql`length("name") <= 60 AND length("bio") <= 2000 AND length("personality") <= 2000 AND cardinality("styleRules") <= 30 AND ("gender" IS NULL OR length("gender") <= 40) AND ("userNickname" IS NULL OR length("userNickname") <= 60) AND ("additionalPrompt" IS NULL OR length("additionalPrompt") <= 4000)`, name: "character_profile_limits")
+  // Within the chat API's limits (ChatRequestSchema in routes/chat.routes.ts),
+  // so a stored character can always be sent back to the API unchanged. Bio
+  // (800) and personality (500) are the Bot Profile page's limits
+  // (CharacterProfileUpdateSchema in routes/me.routes.ts). The per-rule limit
+  // (500 characters) cannot be a CHECK on an array and stays in the API.
+  @@check(expression: sql`length("name") <= 60 AND length("bio") <= 800 AND length("personality") <= 500 AND cardinality("styleRules") <= 30 AND ("gender" IS NULL OR length("gender") <= 40) AND ("userNickname" IS NULL OR length("userNickname") <= 60) AND ("additionalPrompt" IS NULL OR length("additionalPrompt") <= 4000)`, name: "character_profile_limits")
 }
 
 // Snapshot of the instruction fields each time they change. The generated

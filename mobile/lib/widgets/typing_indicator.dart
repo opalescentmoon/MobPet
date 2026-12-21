@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Three bouncing dots in a companion-style bubble.
 class TypingIndicator extends StatefulWidget {
@@ -27,15 +27,16 @@ class _TypingIndicatorState extends State<TypingIndicator>
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: Semantics(
         label: 'Typing',
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: const BoxDecoration(
-            color: AppColors.botBubble,
-            borderRadius: BorderRadius.only(
+          decoration: BoxDecoration(
+            color: p.botBubble,
+            borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18),
               topRight: Radius.circular(18),
               bottomRight: Radius.circular(18),
@@ -43,9 +44,9 @@ class _TypingIndicatorState extends State<TypingIndicator>
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.shadow,
+                color: p.shadow,
                 blurRadius: 6,
-                offset: Offset(0, 1.5),
+                offset: const Offset(0, 1.5),
               ),
             ],
           ),
@@ -65,7 +66,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: AppColors.textSecondary
+                        color: p.textSecondary
                             .withValues(alpha: 0.45 + 0.4 * lift),
                         shape: BoxShape.circle,
                       ),

@@ -1,8 +1,14 @@
 import { Hono } from 'hono';
 
 import { createErrorHandler, errorBody } from './middleware/error-handler.js';
+import { createAccountRoutes } from './routes/account.routes.js';
+import { createAuthRoutes } from './routes/auth.routes.js';
 import { createChatRoutes } from './routes/chat.routes.js';
+import { createMeRoutes } from './routes/me.routes.js';
 import type { AIService } from './services/ai/ai.service.js';
+import type { AuthService } from './services/auth/auth.service.js';
+import { IdempotencyStore } from './services/idempotency.service.js';
+import type { ProfileService } from './services/profile.service.js';
 import { CharacterPromptBuilder } from './services/character-prompt-builder.service.js';
 import { ChatService, type ChatLogger } from './services/chat.service.js';
 import { FailSafeClassifier } from './services/message-classifier.service.js';
@@ -24,6 +30,12 @@ export interface AppDependencies {
    * "not_configured". The chat endpoint does not use the database yet.
    */
   database?: { isReady(): Promise<boolean> };
+  /**
+   * Accounts, Bot Profile and User Settings (all need the database). Absent
+   * without DATABASE_URL: /api/auth, /api/me and /api/account then answer
+   * 503 SERVICE_UNAVAILABLE, and /api/chat stays anonymous-only.
+   */
+  accounts?: { auth: AuthService; profile: ProfileService };
 }
 
 const DATABASE_PROBE_TIMEOUT_MS = 1_500;
@@ -89,7 +101,23 @@ export function createApp(deps: AppDependencies) {
     const database = deps.database ? await probeDatabase(deps.database) : 'not_configured';
     return c.json({ ok: true, service: 'mobpet-backend', uptimeS: Math.round((Date.now() - startedAt) / 1000), database });
   });
-  app.route('/api/chat', createChatRoutes(chatService));
+  app.route('/api/chat', createChatRoutes(chatService, new IdempotencyStore(), deps.accounts));
+
+  if (deps.accounts) {
+    const { auth, profile } = deps.accounts;
+    app.route('/api/auth', createAuthRoutes(auth));
+    app.route('/api/me', createMeRoutes(auth, profile));
+    app.route('/api/account', createAccountRoutes(auth));
+  } else {
+    for (const prefix of ['/api/auth', '/api/me', '/api/account']) {
+      app.all(`${prefix}/*`, (c) =>
+        c.json(errorBody('SERVICE_UNAVAILABLE', 'Accounts are not available: the database is not configured.'), 503),
+      );
+      app.all(prefix, (c) =>
+        c.json(errorBody('SERVICE_UNAVAILABLE', 'Accounts are not available: the database is not configured.'), 503),
+      );
+    }
+  }
 
   app.notFound((c) => c.json(errorBody('NOT_FOUND', 'Not found.'), 404));
   app.onError(createErrorHandler());

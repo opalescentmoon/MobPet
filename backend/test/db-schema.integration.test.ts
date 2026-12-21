@@ -610,10 +610,11 @@ describe('database schema constraints', { skip }, () => {
     const ins = (cols: string, vals: unknown[]) =>
       db.query(`INSERT INTO "Character"("ownerId","name","slot"${cols}) VALUES ($1,'ok',1${vals.map((_, i) => `,$${i + 2}`).join('')})`, [u, ...vals]);
     await violates(CHECK, 'INSERT INTO "Character"("ownerId","name","slot") VALUES ($1,$2,1)', [u, 'x'.repeat(61)], /character_profile_limits/);
-    await violates(CHECK, 'INSERT INTO "Character"("ownerId","name","slot","bio") VALUES ($1,\'ok\',1,$2)', [u, 'x'.repeat(2001)], /character_profile_limits/);
+    await violates(CHECK, 'INSERT INTO "Character"("ownerId","name","slot","bio") VALUES ($1,\'ok\',1,$2)', [u, 'x'.repeat(801)], /character_profile_limits/);
     await violates(CHECK, 'INSERT INTO "Character"("ownerId","name","slot","styleRules") VALUES ($1,\'ok\',1,$2)', [u, Array(31).fill('r')], /character_profile_limits/);
     await violates(CHECK, 'INSERT INTO "Character"("ownerId","name","slot","additionalPrompt") VALUES ($1,\'ok\',1,$2)', [u, 'x'.repeat(4001)], /character_profile_limits/);
-    await ins(',"styleRules","bio"', [Array(30).fill('r'), 'x'.repeat(2000)]);
+    await violates(CHECK, 'INSERT INTO "Character"("ownerId","name","slot","personality") VALUES ($1,\'ok\',1,$2)', [u, 'x'.repeat(501)], /character_profile_limits/);
+    await ins(',"styleRules","bio","personality"', [Array(30).fill('r'), 'x'.repeat(800), 'x'.repeat(500)]);
   });
 
   it('style rules keep every entry, order and special characters unchanged', async () => {
@@ -767,6 +768,7 @@ describe('database schema constraints', { skip }, () => {
       'memory_confidence_range', 'memory_source_message_needs_conversation',
       'character_profile_limits', 'character_slot_range', 'user_email_normalized', 'user_username_lowercase',
       'user_username_length', 'user_username_no_at', 'user_email_has_at', 'user_reset_attempts_non_negative', 'user_reset_locked_after_5', 'message_not_reply_to_self',
+      'user_display_name_length', 'push_device_platform', 'push_device_token_length',
     ]) has(stem);
   });
 

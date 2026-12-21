@@ -211,6 +211,41 @@ user who may be at risk isn't left with only an error.
 Every response has an `X-Request-Id` header that matches the server logs.
 The logs record ids, categories and timings, never message text.
 
+### Accounts, Bot Profile and User Settings
+
+These need `DATABASE_URL`; without it they answer `503 SERVICE_UNAVAILABLE`.
+Signed-in requests send `Authorization: Bearer <token>` (the token from
+register, sign-in or a password change). The user is always the session's,
+never an id from the body. Success bodies are `{ "ok": true, "data": ... }`,
+errors use the shape above.
+
+| Method and path | Body | Notes |
+| --- | --- | --- |
+| `POST /api/auth/register` | `{ username, email, password }` | 201 with `{ token, expiresAt, user }`. Creates Mochi as the active character. 409 `USERNAME_TAKEN` / `EMAIL_TAKEN`. |
+| `POST /api/auth/login` | `{ identifier, password }` | Username or email. 401 `INVALID_CREDENTIALS`; 429 `TOO_MANY_ATTEMPTS` with `Retry-After` after 5 wrong passwords. |
+| `POST /api/auth/logout` | none | Revokes this session and its push token. |
+| `GET /api/me` | none | `{ id, username, email }` |
+| `GET` / `PATCH /api/me/character` | `{ name?, gender?, bio?, personality? }` | Bot Profile. `gender` is `male`, `female`, `non_binary` or `unspecified`. Bio at most 800, personality at most 500 characters. |
+| `GET` / `PATCH /api/me/settings` | `{ nickname?, birthday?, notificationsEnabled?, appearance? }` | `birthday` is `YYYY-MM-DD` or null, never in the future. `appearance` is `light`, `dark` or `system`. |
+| `PUT` / `DELETE /api/me/push-token` | `{ token, platform? }` | FCM device token (`platform`: `android` or `ios`). |
+| `POST /api/account/email` | `{ newEmail, currentPassword }` | Stored lower-case and **unverified** (no mail infrastructure exists). |
+| `POST /api/account/password` | `{ currentPassword, newPassword, confirmNewPassword }` | Ends every session; returns a new token for this device. |
+| `POST /api/account/delete` | `{ password, confirmation: "DELETE" }` | Soft delete: sessions and push tokens end, content is kept. |
+
+**Signed-in chat.** `POST /api/chat` with a valid token ignores the
+`character` in the body and uses the saved Bot Profile plus the User Settings
+nickname, read when the message arrives, so edits apply to the next reply. It
+also records the message time (server clock) for the inactivity notification.
+Anonymous requests work as before and must send `character`.
+
+**3-day inactivity notification.** With `DATABASE_URL` and an FCM service
+account (`FCM_SERVICE_ACCOUNT_FILE` or `FCM_SERVICE_ACCOUNT_JSON`), a job runs
+every `INACTIVITY_CHECK_INTERVAL_MS` (15 minutes). A user with notifications
+on who has not sent a chat message for 72 hours gets one push notification:
+the companion's name as the title and a random line from
+`src/config/inactivity-messages.ts`. No AI model is called. At most one is sent
+per quiet period; the next one needs a new message and another 72 hours.
+
 ### `GET /health`
 
 `{ "ok": true, "service": "mobpet-backend", "uptimeS": 12 }`
@@ -232,15 +267,22 @@ The server listens on `HOST` (default `127.0.0.1`) and `PORT` (default 3000).
 src/
 ├── index.ts                      # entry: load env, wire Gemma + classifier, serve
 ├── app.ts                        # createApp(deps): middleware, routes, error handler
-├── routes/chat.routes.ts         # request schema + handler (no business logic)
+├── routes/                       # request schemas + handlers (no business logic)
+│   ├── chat.routes.ts
+│   ├── auth.routes.ts, me.routes.ts, account.routes.ts
+│   └── validation.ts             # shared field rules and the 400 body
 ├── services/
 │   ├── chat.service.ts           # classify → build → generate
 │   ├── message-classifier.service.ts
 │   ├── character-prompt-builder.service.ts
+│   ├── profile.service.ts        # Bot Profile, User Settings, saved profile → prompt
+│   ├── auth/{auth.service.ts, password.ts, login-throttle.ts}
+│   ├── notifications/{inactivity-notifier.ts, push-sender.ts, fcm-push-sender.ts}
 │   └── ai/{ai.service.ts, gemma.service.ts}
+├── repositories/{account.repository.ts, prisma-account.repository.ts}
 ├── prompts/{system,safety-behavior,content-safety}.prompt.ts
 ├── types/{chat,character,filter,app}.types.ts
-├── config/{env.ts, crisis-contacts.ts}
-└── middleware/error-handler.ts
+├── config/{env.ts, crisis-contacts.ts, default-character.ts, inactivity-messages.ts}
+└── middleware/{error-handler.ts, auth.ts}
 test/                             # node:test, run with tsx
 ```

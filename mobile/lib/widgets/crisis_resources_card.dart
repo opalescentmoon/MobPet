@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/safety_info.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Opens the dialer. Injectable for tests. Returns false if it couldn't.
 typedef PhoneLauncher = Future<bool> Function(Uri telUri);
@@ -33,6 +33,7 @@ class CrisisResourcesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Center(
       child: Container(
         constraints: BoxConstraints(
@@ -40,12 +41,12 @@ class CrisisResourcesCard extends StatelessWidget {
         ),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
         decoration: BoxDecoration(
-          color: AppColors.inputField,
+          color: p.inputField,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.userBubble, width: 1.5),
-          boxShadow: const [
+          border: Border.all(color: p.userBubble, width: 1.5),
+          boxShadow: [
             BoxShadow(
-                color: AppColors.shadow, blurRadius: 6, offset: Offset(0, 1.5)),
+                color: p.shadow, blurRadius: 6, offset: const Offset(0, 1.5)),
           ],
         ),
         child: Column(
@@ -55,17 +56,16 @@ class CrisisResourcesCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.favorite_rounded,
-                    size: 18, color: AppColors.sendButton),
+                Icon(Icons.favorite_rounded, size: 18, color: p.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     intro,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: p.textPrimary,
                     ),
                   ),
                 ),
@@ -77,10 +77,10 @@ class CrisisResourcesCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               resources.emergencyGuidance,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 height: 1.35,
-                color: AppColors.textSecondary,
+                color: p.textSecondary,
               ),
             ),
           ],
@@ -111,6 +111,7 @@ class _ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Semantics(
@@ -118,7 +119,7 @@ class _ContactTile extends StatelessWidget {
         label: 'Call ${contact.label}, ${contact.value}',
         excludeSemantics: true,
         child: Material(
-          color: AppColors.chatBackground,
+          color: p.chatBackground,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -131,8 +132,8 @@ class _ContactTile extends StatelessWidget {
                   Container(
                     width: 34,
                     height: 34,
-                    decoration: const BoxDecoration(
-                      color: AppColors.sendButton,
+                    decoration: BoxDecoration(
+                      color: p.accent,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -140,7 +141,7 @@ class _ContactTile extends StatelessWidget {
                           ? Icons.local_hospital_rounded
                           : Icons.call_rounded,
                       size: 18,
-                      color: Colors.white,
+                      color: p.onAccent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -150,18 +151,18 @@ class _ContactTile extends StatelessWidget {
                       children: [
                         Text(
                           contact.label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.textSecondary,
+                            color: p.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           contact.value,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: p.textPrimary,
                             letterSpacing: 0.3,
                           ),
                         ),

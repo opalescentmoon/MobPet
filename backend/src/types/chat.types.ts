@@ -86,7 +86,16 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'AI_TIMEOUT'
   | 'AI_PROVIDER_ERROR'
-  | 'INTERNAL_ERROR';
+  | 'INTERNAL_ERROR'
+  // Accounts (routes/auth.routes.ts, me.routes.ts, account.routes.ts)
+  | 'UNAUTHORIZED'
+  | 'INVALID_CREDENTIALS'
+  | 'WRONG_PASSWORD'
+  | 'TOO_MANY_ATTEMPTS'
+  | 'USERNAME_TAKEN'
+  | 'EMAIL_TAKEN'
+  /** The feature needs the database, which is not configured. */
+  | 'SERVICE_UNAVAILABLE';
 
 export interface ChatErrorResponse {
   ok: false;

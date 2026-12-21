@@ -42,6 +42,17 @@ const EnvSchema = z.object({
    * to test from a physical device on a trusted LAN.
    */
   HOST: z.string().min(1).default('127.0.0.1'),
+  /** How long a sign-in lasts before the app must sign in again. */
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  /**
+   * Push notifications (Firebase Cloud Messaging). Give the service account
+   * key as a file path or as inline JSON (one of them). Without either, push
+   * is disabled and the inactivity job sends nothing.
+   */
+  FCM_SERVICE_ACCOUNT_FILE: z.string().min(1).optional(),
+  FCM_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
+  /** How often the 3-day inactivity job looks for quiet users. */
+  INACTIVITY_CHECK_INTERVAL_MS: z.coerce.number().int().min(60_000).default(15 * 60_000),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;
@@ -60,6 +71,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     ...source,
     GEMINI_API_KEY: source.GEMINI_API_KEY || source.GEMMA_API_KEY,
     GEMINI_SYSTEM_INSTRUCTION_MODE: source.GEMINI_SYSTEM_INSTRUCTION_MODE || source.GEMMA_SYSTEM_INSTRUCTION_MODE,
+    // An empty line in .env (`FCM_SERVICE_ACCOUNT_FILE=`) means "not set".
+    FCM_SERVICE_ACCOUNT_FILE: source.FCM_SERVICE_ACCOUNT_FILE || undefined,
+    FCM_SERVICE_ACCOUNT_JSON: source.FCM_SERVICE_ACCOUNT_JSON || undefined,
   });
   if (!result.success) {
     const problems = result.error.issues

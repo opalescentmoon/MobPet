@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Fixed pink header with the companion's circular avatar and name.
 ///
@@ -14,6 +14,7 @@ class ChatHeader extends StatelessWidget {
     this.avatar,
     this.onBack,
     this.onAvatarTap,
+    this.onSettingsTap,
   });
 
   final String name;
@@ -25,21 +26,26 @@ class ChatHeader extends StatelessWidget {
   /// Shows a back arrow when set.
   final VoidCallback? onBack;
 
-  /// Hook for opening the character profile later.
+  /// Opens the Bot Profile page. The avatar and name are tappable when set.
   final VoidCallback? onAvatarTap;
+
+  /// Opens User Settings. Shows the user's own avatar button when set.
+  final VoidCallback? onSettingsTap;
 
   static const double avatarSize = 44;
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(onBack != null ? 4 : 16, topInset + 10, 16, 12),
-      decoration: const BoxDecoration(
-        color: AppColors.headerBackground,
+      padding: EdgeInsets.fromLTRB(
+          onBack != null ? 4 : 16, topInset + 10, onSettingsTap != null ? 8 : 16, 12),
+      decoration: BoxDecoration(
+        color: p.headerBackground,
         boxShadow: [
-          BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(color: p.shadow, blurRadius: 6, offset: const Offset(0, 2)),
         ],
       ),
       child: Row(
@@ -48,26 +54,49 @@ class ChatHeader extends StatelessWidget {
             IconButton(
               onPressed: onBack,
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-              color: AppColors.textPrimary,
+              color: p.textPrimary,
               tooltip: 'Back',
             ),
-          GestureDetector(
-            onTap: onAvatarTap,
-            child: _Avatar(name: name, image: avatar, size: avatarSize),
-          ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+            child: Semantics(
+              button: onAvatarTap != null,
+              label: onAvatarTap != null ? 'Open $name\'s profile' : null,
+              child: GestureDetector(
+                onTap: onAvatarTap,
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  children: [
+                    _Avatar(name: name, image: avatar, size: avatarSize),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+          if (onSettingsTap != null)
+            IconButton(
+              key: const ValueKey('chat-header-settings'),
+              onPressed: onSettingsTap,
+              tooltip: 'Settings',
+              icon: CircleAvatar(
+                radius: 17,
+                backgroundColor: p.profileAccent,
+                child: Icon(Icons.person_rounded,
+                    size: 22, color: p.onAvatarPlaceholder),
+              ),
+            ),
         ],
       ),
     );
@@ -83,6 +112,7 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = MobPetPalette.of(context);
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 
     return Container(
@@ -90,18 +120,18 @@ class _Avatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: p.inputField, width: 2),
       ),
       child: CircleAvatar(
-        backgroundColor: AppColors.userBubble,
+        backgroundColor: p.userBubble,
         foregroundImage: image,
         // Keeps the letter fallback if the image can't be loaded.
         onForegroundImageError: image == null ? null : (_, _) {},
         child: Text(
           initial,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: AppColors.sendButton,
+            color: p.accent,
           ),
         ),
       ),

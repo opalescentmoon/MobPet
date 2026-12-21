@@ -25,6 +25,8 @@ class ApiChatService implements ChatService {
     required String baseUrl,
     this.locale = 'id',
     this.historyLimit = 40,
+    this.authToken,
+    this.onUnauthorized,
     Dio? dio,
     Duration connectTimeout = const Duration(seconds: 10),
     // A bit longer than the backend's own AI timeout (30s), so the backend's
@@ -53,6 +55,13 @@ class ApiChatService implements ChatService {
 
   /// Most recent turns sent as history (the backend trims further).
   final int historyLimit;
+
+  /// The signed-in session, if any. With a session the backend ignores the
+  /// `character` in the body and uses the saved Bot Profile instead.
+  final String? Function()? authToken;
+
+  /// Called when a signed-in request is refused with 401 (session ended).
+  final void Function()? onUnauthorized;
 
   static const _path = '/api/chat';
 
@@ -101,6 +110,7 @@ class ApiChatService implements ChatService {
 
     final clock = Stopwatch()..start();
     final host = _dio.options.baseUrl;
+    final session = authToken?.call();
     chatLog('http_started', {'requestId': requestId, 'baseUrl': host});
     final Response<String> response;
     try {
@@ -112,9 +122,10 @@ class ApiChatService implements ChatService {
           history: history,
         )),
         cancelToken: token,
-        options: requestId == null
-            ? null
-            : Options(headers: {idempotencyHeader: requestId}),
+        options: Options(headers: {
+          idempotencyHeader: ?requestId,
+          if (session != null) 'Authorization': 'Bearer $session',
+        }),
       );
     } on DioException catch (e) {
       if (cancel?.isCancelled ?? false) throw cancelled;
@@ -131,6 +142,7 @@ class ApiChatService implements ChatService {
     if (cancel?.isCancelled ?? false) throw cancelled;
 
     final status = response.statusCode ?? 0;
+    if (status == 401 && session != null) onUnauthorized?.call();
     chatLog('http_response', {
       'requestId': requestId,
       'status': status,
