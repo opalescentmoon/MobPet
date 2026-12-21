@@ -43,4 +43,5 @@ const app = createApp({
 
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`FAKE-AI server on http://localhost:${info.port} (no Gemma calls)`);
+  console.log(`  OpenAPI docs:     http://localhost:${info.port}/docs (spec: /openapi.json)`);
 });

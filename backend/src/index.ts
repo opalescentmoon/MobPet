@@ -76,6 +76,7 @@ const app = createApp({
 const server = serve({ fetch: app.fetch, port: config.PORT, hostname: config.HOST }, (info) => {
   console.log(`Server is running on http://${config.HOST}:${info.port} (model: ${config.GEMINI_MODEL})`);
   console.log(`  health:           curl http://127.0.0.1:${info.port}/health`);
+  console.log(`  OpenAPI docs:     http://127.0.0.1:${info.port}/docs (spec: /openapi.json)`);
   console.log(`  Android emulator: --dart-define=CHAT_API_BASE_URL=http://10.0.2.2:${info.port}`);
   if (config.HOST === '0.0.0.0' || config.HOST === '::') {
     const lan = Object.values(networkInterfaces())

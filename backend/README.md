@@ -213,7 +213,12 @@ The logs record ids, categories and timings, never message text.
 
 ### `GET /health`
 
-`{ "ok": true, "service": "mobpet-backend", "uptimeS": 12 }`
+`{ "ok": true, "service": "mobpet-backend", "uptimeS": 12, "database": "not_configured" }`
+
+### OpenAPI documentation
+
+- `GET /openapi.json` — OpenAPI 3.1 specification generated automatically from the Zod schemas and Hono routes (`hono-openapi`).
+- `GET /docs` — Interactive API Reference UI (`@scalar/hono-api-reference`) backed by `/openapi.json`.
 
 ### Reaching the backend from the app
 
@@ -232,7 +237,8 @@ The server listens on `HOST` (default `127.0.0.1`) and `PORT` (default 3000).
 src/
 ├── index.ts                      # entry: load env, wire Gemma + classifier, serve
 ├── app.ts                        # createApp(deps): middleware, routes, error handler
-├── routes/chat.routes.ts         # request schema + handler (no business logic)
+├── routes/chat.routes.ts         # request schema + OpenAPI metadata + handler (no business logic)
+├── schemas/openapi.schemas.ts    # Zod schemas with OpenAPI metadata (requests, responses, errors)
 ├── services/
 │   ├── chat.service.ts           # classify → build → generate
 │   ├── message-classifier.service.ts
