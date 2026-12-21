@@ -39,7 +39,20 @@ describe('OpenAPI specification & docs', () => {
     assert.equal(spec.info.version, '1.0.0');
 
     // Only API paths are documented; documentation endpoints are excluded.
-    assert.deepEqual(Object.keys(spec.paths).sort(), ['/api/chat', '/health']);
+    assert.deepEqual(Object.keys(spec.paths).sort(), [
+      '/api/account/delete',
+      '/api/account/email',
+      '/api/account/password',
+      '/api/auth/login',
+      '/api/auth/logout',
+      '/api/auth/register',
+      '/api/chat',
+      '/api/me',
+      '/api/me/character',
+      '/api/me/push-token',
+      '/api/me/settings',
+      '/health',
+    ]);
 
     const healthOp = spec.paths['/health']?.get;
     assert.ok(healthOp);
@@ -86,6 +99,66 @@ describe('OpenAPI specification & docs', () => {
     >;
     const styleRuleTypes = (characterProps.styleRules?.anyOf ?? []).map((entry) => entry.type).sort();
     assert.deepEqual(styleRuleTypes, ['array', 'string']);
+  });
+
+  it('documents the account, Bot Profile and User Settings endpoints, even without a database', async () => {
+    const res = await makeApp().request('/openapi.json');
+    const spec = (await res.json()) as {
+      paths: Record<string, Record<string, Record<string, unknown>>>;
+      components: { schemas: Record<string, unknown>; securitySchemes: Record<string, { scheme?: string }> };
+    };
+    type Op = {
+      operationId: string;
+      security?: unknown[];
+      requestBody?: { content: Record<string, { schema: { $ref?: string } }> };
+      responses: Record<string, unknown>;
+    };
+    const op = (path: string, method: string) => spec.paths[path]?.[method] as Op;
+
+    const expected: Array<[string, string, string, boolean]> = [
+      ['/api/auth/register', 'post', 'register', false],
+      ['/api/auth/login', 'post', 'login', false],
+      ['/api/auth/logout', 'post', 'logout', true],
+      ['/api/me', 'get', 'getMe', true],
+      ['/api/me/character', 'get', 'getBotProfile', true],
+      ['/api/me/character', 'patch', 'updateBotProfile', true],
+      ['/api/me/settings', 'get', 'getSettings', true],
+      ['/api/me/settings', 'patch', 'updateSettings', true],
+      ['/api/me/push-token', 'put', 'registerPushToken', true],
+      ['/api/me/push-token', 'delete', 'removePushToken', true],
+      ['/api/account/email', 'post', 'changeEmail', true],
+      ['/api/account/password', 'post', 'changePassword', true],
+      ['/api/account/delete', 'post', 'deleteAccount', true],
+    ];
+    for (const [path, method, operationId, signedIn] of expected) {
+      const o = op(path, method);
+      assert.ok(o, `${method.toUpperCase()} ${path} should be documented`);
+      assert.equal(o.operationId, operationId);
+      assert.equal(Boolean(o.security?.length), signedIn, `${operationId}: bearer auth documented iff required`);
+      assert.ok(o.responses['503'], `${operationId}: 503 without a database is documented`);
+    }
+
+    // Request bodies come from the validators themselves.
+    assert.equal(
+      op('/api/me/character', 'patch').requestBody?.content['application/json']?.schema.$ref,
+      '#/components/schemas/BotProfileUpdate',
+    );
+    assert.equal(
+      op('/api/account/delete', 'post').requestBody?.content['application/json']?.schema.$ref,
+      '#/components/schemas/DeleteAccountRequest',
+    );
+    for (const name of ['Session', 'BotProfile', 'UserSettings', 'UserSettingsUpdate', 'RegisterRequest', 'LoginRequest']) {
+      assert.ok(spec.components.schemas[name], `missing component schema: ${name}`);
+    }
+    assert.equal(spec.components.securitySchemes.bearerAuth?.scheme, 'bearer');
+
+    // Documented, but still unavailable without a database.
+    const login = await makeApp().request('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ identifier: 'bun', password: 'x' }),
+    });
+    assert.equal(login.status, 503);
   });
 
   it('GET /docs serves the Scalar API reference HTML pointing to /openapi.json', async () => {

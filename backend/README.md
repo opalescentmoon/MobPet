@@ -254,6 +254,9 @@ per quiet period; the next one needs a new message and another 72 hours.
 
 - `GET /openapi.json` — OpenAPI 3.1 specification generated automatically from the Zod schemas and Hono routes (`hono-openapi`).
 - `GET /docs` — Interactive API Reference UI (`@scalar/hono-api-reference`) backed by `/openapi.json`.
+- Covers chat, health, and the account / Bot Profile / User Settings endpoints (tags *Account* and
+  *Profile & Settings*). Signed-in endpoints are marked with the `bearerAuth` scheme. They are listed
+  even without `DATABASE_URL`, but then answer `503 SERVICE_UNAVAILABLE`.
 
 ### Reaching the backend from the app
 

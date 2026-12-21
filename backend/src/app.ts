@@ -102,21 +102,10 @@ export function createApp(deps: AppDependencies) {
   // check does not depend on the database. `database` is informational.
   app.route('/api/chat', createChatRoutes(chatService, new IdempotencyStore(), deps.accounts));
 
-  if (deps.accounts) {
-    const { auth, profile } = deps.accounts;
-    app.route('/api/auth', createAuthRoutes(auth));
-    app.route('/api/me', createMeRoutes(auth, profile));
-    app.route('/api/account', createAccountRoutes(auth));
-  } else {
-    for (const prefix of ['/api/auth', '/api/me', '/api/account']) {
-      app.all(`${prefix}/*`, (c) =>
-        c.json(errorBody('SERVICE_UNAVAILABLE', 'Accounts are not available: the database is not configured.'), 503),
-      );
-      app.all(prefix, (c) =>
-        c.json(errorBody('SERVICE_UNAVAILABLE', 'Accounts are not available: the database is not configured.'), 503),
-      );
-    }
-  }
+  // Always mounted, so /docs lists them; without a database they answer 503.
+  app.route('/api/auth', createAuthRoutes(deps.accounts?.auth));
+  app.route('/api/me', createMeRoutes(deps.accounts?.auth, deps.accounts?.profile));
+  app.route('/api/account', createAccountRoutes(deps.accounts?.auth));
   app.get(
     '/health',
     describeRoute({
@@ -160,8 +149,19 @@ export function createApp(deps: AppDependencies) {
         },
         tags: [
           { name: 'Chat', description: 'Companion chat generation and structured safety metadata.' },
+          { name: 'Account', description: 'Register, sign in and out, change email or password, delete the account.' },
+          { name: 'Profile & Settings', description: 'Bot Profile, User Settings and push notification tokens.' },
           { name: 'System', description: 'Service liveness and readiness endpoints.' },
         ],
+        components: {
+          securitySchemes: {
+            bearerAuth: {
+              type: 'http',
+              scheme: 'bearer',
+              description: 'The session token from register, sign-in or a password change.',
+            },
+          },
+        },
       },
       exclude: ['/openapi.json', '/docs'],
     }),

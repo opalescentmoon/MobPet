@@ -14,11 +14,25 @@ function bearerToken(header: string | undefined): string | undefined | null {
 async function resolve(auth: AuthService | undefined, header: string | undefined) {
   const token = bearerToken(header);
   if (token === undefined) return undefined;
-  if (!auth) throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Accounts are not available: the database is not configured.');
+  if (!auth) throw accountsUnavailable();
   if (token === null) throw unauthorized();
   const context = await auth.authenticate(token);
   if (!context) throw unauthorized();
   return context;
+}
+
+const accountsUnavailable = () =>
+  new ApiError(503, 'SERVICE_UNAVAILABLE', 'Accounts are not available: the database is not configured.');
+
+/**
+ * Account routes always exist (so they are documented), but without a
+ * database they answer 503 before anything else.
+ */
+export function requireAccounts(available: boolean): MiddlewareHandler<AppEnv> {
+  return async (_c, next) => {
+    if (!available) throw accountsUnavailable();
+    await next();
+  };
 }
 
 /** Rejects the request with 401 unless it carries a valid session. */

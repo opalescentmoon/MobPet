@@ -3,22 +3,33 @@ import { z } from 'zod';
 
 import { errorBody } from '../middleware/error-handler.js';
 
-/** zValidator hook: the standard 400 INVALID_REQUEST body with field details. */
-export function validationHook(
-  result: { success: true } | { success: false; error: { issues: readonly { path: readonly PropertyKey[]; message: string }[] } },
-  c: Context,
-) {
-  if (!result.success) {
-    return c.json(
-      errorBody('INVALID_REQUEST', 'The request body is invalid.', {
-        details: result.error.issues.map((issue) => ({
-          path: issue.path.map(String).join('.') || '(body)',
-          message: issue.message,
-        })),
-      }),
-      400,
-    );
-  }
+type PathSegment = PropertyKey | { readonly key: PropertyKey };
+interface Issue {
+  readonly path?: readonly PathSegment[] | undefined;
+  readonly message: string;
+}
+
+/**
+ * Validator hook: the standard 400 INVALID_REQUEST body with field details.
+ * Accepts both result shapes: Zod's (`error.issues`) and Standard Schema's
+ * (`error` is the issue list), as used by hono-openapi's `validator`.
+ */
+export function validationHook(result: { success: boolean; error?: unknown }, c: Context) {
+  if (result.success) return;
+  const error = result.error as readonly Issue[] | { issues: readonly Issue[] } | undefined;
+  const issues: readonly Issue[] = Array.isArray(error) ? error : ((error as { issues?: readonly Issue[] })?.issues ?? []);
+  return c.json(
+    errorBody('INVALID_REQUEST', 'The request body is invalid.', {
+      details: issues.map((issue) => ({
+        path:
+          (issue.path ?? [])
+            .map((s) => (typeof s === 'object' && s !== null && 'key' in s ? String(s.key) : String(s)))
+            .join('.') || '(body)',
+        message: issue.message,
+      })),
+    }),
+    400,
+  );
 }
 
 // --- Shared field rules (the Flutter app mirrors them in validators.dart) ----

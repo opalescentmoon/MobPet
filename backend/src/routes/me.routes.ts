@@ -1,8 +1,16 @@
-import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
+import { describeRoute, validator } from 'hono-openapi';
 import { z } from 'zod';
 
-import { requireAuth } from '../middleware/auth.js';
+import { requireAccounts, requireAuth } from '../middleware/auth.js';
+import {
+  bearer,
+  OkBotProfileSchema,
+  OkNullSchema,
+  OkUserSchema,
+  OkUserSettingsSchema,
+  responses,
+} from '../schemas/account.openapi.schemas.js';
 import type { AuthService } from '../services/auth/auth.service.js';
 import { APPEARANCE_VALUES, GENDER_VALUES, type ProfileService } from '../services/profile.service.js';
 import type { AppEnv } from '../types/app.types.js';
@@ -30,7 +38,8 @@ export const CharacterProfileUpdateSchema = z
     personality: z.string().max(PERSONALITY_MAX, `Must be at most ${PERSONALITY_MAX} characters`).optional(),
   })
   .strict()
-  .refine(atLeastOneField, 'Send at least one field to change');
+  .refine(atLeastOneField, 'Send at least one field to change')
+  .meta({ id: 'BotProfileUpdate', description: 'Only the fields to change.' });
 
 /**
  * User Settings page. `nickname` and `birthday` accept null (or an empty
@@ -54,48 +63,113 @@ export const UserSettingsUpdateSchema = z
     appearance: z.enum(APPEARANCE_VALUES).optional(),
   })
   .strict()
-  .refine(atLeastOneField, 'Send at least one field to change');
+  .refine(atLeastOneField, 'Send at least one field to change')
+  .meta({ id: 'UserSettingsUpdate', description: 'Only the fields to change. `null` clears nickname or birthday.' });
 
-export const PushTokenSchema = z.object({
-  token: z.string().min(1).max(4096),
-  platform: z.enum(['android', 'ios']),
-});
+export const PushTokenSchema = z
+  .object({
+    token: z.string().min(1).max(4096).meta({ description: 'FCM registration token of this device.' }),
+    platform: z.enum(['android', 'ios']),
+  })
+  .meta({ id: 'PushTokenRegister' });
 
-export const PushTokenRemoveSchema = z.object({ token: z.string().min(1).max(4096) });
+export const PushTokenRemoveSchema = z
+  .object({ token: z.string().min(1).max(4096) })
+  .meta({ id: 'PushTokenRemove' });
 
-/** /api/me: the signed-in user's own data. The user is always the session's. */
-export function createMeRoutes(auth: AuthService, profile: ProfileService) {
+/**
+ * /api/me: the signed-in user's own data. The user is always the session's.
+ * Without a database (no [auth]) every call is a 503.
+ */
+export function createMeRoutes(auth: AuthService | undefined, profile: ProfileService | undefined) {
   const routes = new Hono<AppEnv>();
-  routes.use('*', requireAuth(auth));
+  routes.use('*', requireAccounts(auth !== undefined && profile !== undefined), requireAuth(auth));
   const ok = <T>(data: T) => ({ ok: true as const, data });
+  const me = (summary: string, operationId: string, description: string, schema: z.ZodType, errors: (400 | 401)[] = [401]) =>
+    describeRoute({
+      operationId,
+      tags: ['Profile & Settings'],
+      summary,
+      description,
+      security: bearer,
+      responses: responses({ schema, description: 'OK.' }, errors),
+    });
 
-  routes.get('/', async (c) => c.json(ok(await auth.getUser(c.get('auth')!))));
+  routes.get('/', me('Current account', 'getMe', 'The signed-in account.', OkUserSchema), async (c) =>
+    c.json(ok(await auth!.getUser(c.get('auth')!))),
+  );
 
-  routes.get('/character', async (c) => c.json(ok(await profile.getCharacter(c.get('auth')!.userId))));
+  routes.get(
+    '/character',
+    me('Get the Bot Profile', 'getBotProfile', "The active companion's name, gender, bio and personality.", OkBotProfileSchema),
+    async (c) => c.json(ok(await profile!.getCharacter(c.get('auth')!.userId))),
+  );
 
-  routes.patch('/character', zValidator('json', CharacterProfileUpdateSchema, validationHook), async (c) => {
-    const update = c.req.valid('json');
-    return c.json(ok(await profile.updateCharacter(c.get('auth')!.userId, update)));
-  });
+  routes.patch(
+    '/character',
+    me(
+      'Update the Bot Profile',
+      'updateBotProfile',
+      'Changes only the fields sent. Bio at most 800 and personality at most 500 characters. The next chat reply uses the new profile.',
+      OkBotProfileSchema,
+      [400, 401],
+    ),
+    validator('json', CharacterProfileUpdateSchema, validationHook),
+    async (c) => {
+      const update = c.req.valid('json');
+      return c.json(ok(await profile!.updateCharacter(c.get('auth')!.userId, update)));
+    },
+  );
 
-  routes.get('/settings', async (c) => c.json(ok(await profile.getSettings(c.get('auth')!.userId))));
+  routes.get(
+    '/settings',
+    me('Get User Settings', 'getSettings', 'Nickname, birthday, notifications and appearance.', OkUserSettingsSchema),
+    async (c) => c.json(ok(await profile!.getSettings(c.get('auth')!.userId))),
+  );
 
-  routes.patch('/settings', zValidator('json', UserSettingsUpdateSchema, validationHook), async (c) => {
-    const update = c.req.valid('json');
-    return c.json(ok(await profile.updateSettings(c.get('auth')!.userId, update)));
-  });
+  routes.patch(
+    '/settings',
+    me(
+      'Update User Settings',
+      'updateSettings',
+      'Changes only the fields sent. The birthday is a date (`YYYY-MM-DD`), never in the future. `notificationsEnabled: false` stops the inactivity notification.',
+      OkUserSettingsSchema,
+      [400, 401],
+    ),
+    validator('json', UserSettingsUpdateSchema, validationHook),
+    async (c) => {
+      const update = c.req.valid('json');
+      return c.json(ok(await profile!.updateSettings(c.get('auth')!.userId, update)));
+    },
+  );
 
-  routes.put('/push-token', zValidator('json', PushTokenSchema, validationHook), async (c) => {
-    const { token, platform } = c.req.valid('json');
-    const { userId, sessionId } = c.get('auth')!;
-    await profile.registerPushDevice(userId, sessionId, token, platform);
-    return c.json(ok(null));
-  });
+  routes.put(
+    '/push-token',
+    me(
+      'Register this device for push',
+      'registerPushToken',
+      "Links this device's FCM token to the session. Sent again whenever the token changes.",
+      OkNullSchema,
+      [400, 401],
+    ),
+    validator('json', PushTokenSchema, validationHook),
+    async (c) => {
+      const { token, platform } = c.req.valid('json');
+      const { userId, sessionId } = c.get('auth')!;
+      await profile!.registerPushDevice(userId, sessionId, token, platform);
+      return c.json(ok(null));
+    },
+  );
 
-  routes.delete('/push-token', zValidator('json', PushTokenRemoveSchema, validationHook), async (c) => {
-    await profile.unregisterPushDevice(c.get('auth')!.userId, c.req.valid('json').token);
-    return c.json(ok(null));
-  });
+  routes.delete(
+    '/push-token',
+    me('Unregister a push token', 'removePushToken', 'Stops notifications to that device.', OkNullSchema, [400, 401]),
+    validator('json', PushTokenRemoveSchema, validationHook),
+    async (c) => {
+      await profile!.unregisterPushDevice(c.get('auth')!.userId, c.req.valid('json').token);
+      return c.json(ok(null));
+    },
+  );
 
   return routes;
 }
