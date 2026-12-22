@@ -4,6 +4,7 @@
 // test/accounts.integration.test.ts against PostgreSQL.
 import { randomUUID } from 'node:crypto';
 
+import type { OutfitSlot, WornItem } from '../../src/config/wardrobe-catalog.js';
 import {
   UniqueViolationError,
   type AccountRepository,
@@ -193,6 +194,31 @@ export class MemoryAccountRepository implements AccountRepository {
     const activeId = this.settings.get(userId)?.activeCharacterId;
     const found = live.find((c) => c.id === activeId) ?? live.sort((a, b) => a.slot - b.slot)[0];
     return found ? toRecord(found) : null;
+  }
+
+  /** Equipped outfit per character: slug per slot. */
+  equipped = new Map<string, Partial<Record<OutfitSlot, string>>>();
+  /** Catalog rows created, by slug (to check they are created once). */
+  catalog = new Map<string, WornItem['category']>();
+  saveCount = 0;
+
+  private ownsLive(userId: string, characterId: string) {
+    const c = this.characters.get(characterId);
+    return !!c && c.ownerId === userId && !c.deletedAt;
+  }
+
+  async getEquippedItems(userId: string, characterId: string) {
+    if (!this.ownsLive(userId, characterId)) return null;
+    const slots = this.equipped.get(characterId);
+    return slots ? { ...slots } : null;
+  }
+
+  async saveEquippedItems(userId: string, characterId: string, items: WornItem[]) {
+    if (!this.ownsLive(userId, characterId)) return false;
+    this.saveCount++;
+    for (const i of items) if (!this.catalog.has(i.slug)) this.catalog.set(i.slug, i.category);
+    this.equipped.set(characterId, Object.fromEntries(items.map((i) => [i.slot, i.slug])));
+    return true;
   }
 
   async updateCharacter(userId: string, characterId: string, patch: CharacterPatch) {

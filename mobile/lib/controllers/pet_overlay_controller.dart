@@ -136,6 +136,13 @@ class PetOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// A new look was saved. The companion on screen, if any, changes too.
+  Future<void> updateLook(ChibiLook look, {required String? name}) async {
+    if (look == this.look) return;
+    this.look = look;
+    if (isActive && name != null) await show(name: name);
+  }
+
   /// Puts the companion away.
   Future<void> hide() async {
     _pendingName = null;

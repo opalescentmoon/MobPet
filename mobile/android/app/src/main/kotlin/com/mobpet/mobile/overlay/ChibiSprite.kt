@@ -42,9 +42,10 @@ class ChibiSprite private constructor(private val layers: List<Layer>) {
     enum class Motion { IDLE, WALK, STILL }
 
     object Rig {
-        const val VIEW_LEFT = 130f
+        // Wide enough for the widest hairstyle (4) as it sways.
+        const val VIEW_LEFT = 110f
         const val VIEW_TOP = 45f
-        const val VIEW_WIDTH = 252f
+        const val VIEW_WIDTH = 296f
         const val VIEW_HEIGHT = 410f
         const val SHOULDER_LEFT_X = 266f
         const val SHOULDER_LEFT_Y = 292f

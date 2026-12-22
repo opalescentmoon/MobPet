@@ -24,13 +24,22 @@ class ChibiFigure extends StatefulWidget {
     this.look = ChibiLook.standard,
     this.motion = ChibiMotion.idle,
     this.facingRight = false,
+    this.view = fullView,
   });
+
+  /// The whole character, with room for its movement.
+  static const fullView = Rect.fromLTWH(ChibiRig.viewLeft, ChibiRig.viewTop, ChibiRig.viewWidth, ChibiRig.viewHeight);
 
   final ChibiLook look;
   final ChibiMotion motion;
 
   /// The artwork looks slightly to the viewer's left; this mirrors it.
   final bool facingRight;
+
+  /// Which part of the 512×512 canvas to show, in canvas pixels. The
+  /// Wardrobe's thumbnails show one part of the character this way (its
+  /// hair, its top...), drawn by this same widget.
+  final Rect view;
 
   /// An endless animation never lets `pumpAndSettle` finish, so widget tests
   /// turn this off (test/flutter_test_config.dart). Tests of the animation
@@ -155,10 +164,11 @@ class _ChibiFigureState extends State<ChibiFigure> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final pose = _pose;
+    final view = widget.view;
     return FittedBox(
       child: SizedBox(
-        width: ChibiRig.viewWidth,
-        height: ChibiRig.viewHeight,
+        width: view.width,
+        height: view.height,
         child: ClipRect(
           child: Transform.flip(
             flipX: widget.facingRight,
@@ -167,8 +177,8 @@ class _ChibiFigureState extends State<ChibiFigure> with SingleTickerProviderStat
               children: [
                 for (final layer in widget.look.layers)
                   Positioned(
-                    left: -ChibiRig.viewLeft,
-                    top: -ChibiRig.viewTop,
+                    left: -view.left,
+                    top: -view.top,
                     width: ChibiRig.canvas,
                     height: ChibiRig.canvas,
                     child: Transform(

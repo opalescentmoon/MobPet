@@ -10,6 +10,8 @@
 // Every method that takes a userId scopes its query to that user: callers pass
 // the id from the authenticated session, never one from the request body.
 
+import type { OutfitSlot, WornItem } from '../config/wardrobe-catalog.js';
+
 export type AppearanceTheme = 'SYSTEM' | 'LIGHT' | 'DARK';
 export type PushPlatform = 'android' | 'ios';
 
@@ -139,6 +141,21 @@ export interface AccountRepository {
    * instruction field changed. Returns the updated character or null.
    */
   updateCharacter(userId: string, characterId: string, patch: CharacterPatch): Promise<CharacterRecord | null>;
+
+  // --- Wardrobe ------------------------------------------------------------
+  /**
+   * The catalog slug worn in each slot of the character's equipped outfit.
+   * Null when nothing is equipped yet, or the character is not a live
+   * character of `userId`.
+   */
+  getEquippedItems(userId: string, characterId: string): Promise<Partial<Record<OutfitSlot, string>> | null>;
+  /**
+   * One transaction: creates the catalog rows that don't exist yet (by slug),
+   * creates and equips the character's outfit on first save, and replaces
+   * its items with `items`. False (nothing written) when the character is not
+   * a live character of `userId`.
+   */
+  saveEquippedItems(userId: string, characterId: string, items: WornItem[]): Promise<boolean>;
 
   // --- Activity and push --------------------------------------------------
   /** A user chat message arrived: the quiet period restarts. */

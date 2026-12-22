@@ -36,6 +36,11 @@ and 5 indexes, and has **not yet been applied to a live database** (no
    page's limits). The tightened CHECK is validated when it is added, so it
    fails on a database that already holds a longer bio or personality
    (none exists: every database so far has an empty `Character` table).
+7. `wardrobe_feature_slots` (6 operations, the Wardrobe): adds `HAIR_FRONT`,
+   `HAIR_BACK`, `EYES`, `IRIS` and `MOUTH` to `ClothingCategory` and
+   `OutfitSlot` (`HAIRSTYLE` stays, unused by the Wardrobe), which re-creates the
+   three CHECK constraints that list the enum values. No table or column
+   changes; existing rows stay valid (the value lists only grow).
 
 ## 0. Product decisions this schema follows
 
@@ -527,6 +532,30 @@ unlocked.
   `(clothingItemId, category)` starts with it).
 - `EquippedOutfit`: at most one row per character.
 
+### The Wardrobe (implemented)
+
+`GET` / `PUT /api/me/character/appearance` read and replace the active
+character's look. The chibi artwork ships with the app; the database stores
+only ids:
+
+- Catalog ids live in `src/config/wardrobe-catalog.ts` (and `ChibiLook` in the
+  app). The API accepts nothing else (Zod enums, strict body), so a client
+  cannot send a path or a made-up id.
+- Each choice is a `ClothingItem` row, made on first use by slug:
+  `front_hair_<n>_<colour>` (`HAIR_FRONT`) and `back_hair_<n>_<colour>`
+  (`HAIR_BACK`): any front with any back, both in the one hair colour;
+  `eyes_<n>` (`EYES`), `iris_<colour>` (`IRIS`),
+  `mouth_<n>` (`MOUTH`), `top_0<n>` (`TOP`: body and both sleeves),
+  `bottom_0<n>` (`BOTTOM`: both legs), `halo` (`ACCESSORY`, slot
+  `ACCESSORY_1`). No accessory row means none worn.
+- The first save creates the character's `Outfit` ("Wardrobe") and its
+  `EquippedOutfit`; every save replaces that outfit's `OutfitItem` rows, in one
+  transaction. An unchanged look writes nothing.
+- No equipped outfit: the default look. A slot whose slug the catalog no
+  longer knows reads as the default for that choice.
+- Ownership: the character is the session user's active one, and both
+  repository methods filter on `ownerId` as well.
+
 ## 9. Security rules
 
 - Session and password-reset tokens are stored as **hashes only** (`tokenHash` unique). Hash with SHA-256 over a 32-byte random token; compare in constant time. `PasswordResetToken` was already in the schema and was left alone; nothing uses it yet.
@@ -627,8 +656,8 @@ registration, login (by username or email), sessions, password reset; user
 settings, the overlay and the active character; picking a character slot; character templates, creating and customising
 characters, prompt versions; conversation and message persistence from the
 chat route (the in-memory idempotency store still serves `/api/chat`);
-conversation summaries; memory extraction, retrieval and expiry; the clothing
-catalog, outfits and equipping; media upload and storage; persisting safety events;
+conversation summaries; memory extraction, retrieval and expiry; named
+outfits beyond the Wardrobe's one equipped outfit (section 8); media upload and storage; persisting safety events;
 crisis-contact loading; app configuration reads.
 
 ## 12. Integration path for `/api/chat`

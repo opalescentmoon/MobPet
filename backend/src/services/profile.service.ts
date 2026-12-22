@@ -5,6 +5,7 @@
 // message is sent (resolveChatProfile), so an edit applies to the very next
 // message. There is no cache: one indexed lookup per message is cheap, and a
 // cache would need invalidation across processes to stay correct.
+import { appearanceToItems, DEFAULT_APPEARANCE, itemsToAppearance, type Appearance } from '../config/wardrobe-catalog.js';
 import { ApiError } from '../errors.js';
 import type {
   AccountRepository,
@@ -104,6 +105,32 @@ export class ProfileService {
     const updated = await this.repo.updateCharacter(userId, character.id, patch);
     if (!updated) throw notFound();
     return toCharacterDto(updated);
+  }
+
+  /** The active companion's look (Wardrobe); the default until one is saved. */
+  async getAppearance(userId: string): Promise<Appearance> {
+    const character = await this.repo.getActiveCharacter(userId);
+    if (!character) throw notFound();
+    const worn = await this.repo.getEquippedItems(userId, character.id);
+    return worn ? itemsToAppearance(worn) : DEFAULT_APPEARANCE;
+  }
+
+  /**
+   * Replaces the active companion's look. `appearance` is already validated
+   * against the catalog (ids only). Nothing is written when it is what the
+   * character already wears.
+   */
+  async updateAppearance(userId: string, appearance: Appearance): Promise<Appearance> {
+    const character = await this.repo.getActiveCharacter(userId);
+    if (!character) throw notFound();
+    const items = appearanceToItems(appearance);
+    const worn = await this.repo.getEquippedItems(userId, character.id);
+    const same =
+      worn !== null &&
+      Object.keys(worn).length === items.length &&
+      items.every((i) => worn[i.slot] === i.slug);
+    if (!same && !(await this.repo.saveEquippedItems(userId, character.id, items))) throw notFound();
+    return itemsToAppearance(Object.fromEntries(items.map((i) => [i.slot, i.slug])));
   }
 
   async getSettings(userId: string): Promise<UserSettingsDto> {

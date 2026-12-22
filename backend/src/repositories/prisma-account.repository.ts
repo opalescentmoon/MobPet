@@ -4,6 +4,7 @@
 // Every multi-row change is one transaction. Ownership is part of every
 // query's filter (ownerId / userId), and the composite foreign keys in the
 // contract back that up: a character can only be made active by its owner.
+import type { OutfitSlot, WornItem } from '../config/wardrobe-catalog.js';
 import type { Db } from '../prisma/db.js';
 import {
   UniqueViolationError,
@@ -282,6 +283,88 @@ export class PrismaAccountRepository implements AccountRepository {
     return this.db.orm.public.Character.where({ ownerId: userId, isArchived: false })
       .where((c) => c.deletedAt.isNull())
       .select(...CHARACTER_FIELDS);
+  }
+
+  // --- Wardrobe ------------------------------------------------------------
+
+  async getEquippedItems(userId: string, characterId: string): Promise<Partial<Record<OutfitSlot, string>> | null> {
+    const owned = await this.db.orm.public.Character.where({ id: characterId, ownerId: userId })
+      .where((c) => c.deletedAt.isNull())
+      .select('id')
+      .first();
+    if (!owned) return null;
+    const equipped = await this.db.orm.public.EquippedOutfit.where({ characterId }).select('outfitId').first();
+    if (!equipped) return null;
+    const worn = await this.db.orm.public.OutfitItem.where({ outfitId: equipped.outfitId, characterId })
+      .select('slot', 'clothingItemId')
+      .all();
+    if (worn.length === 0) return {};
+    const catalog = await this.db.orm.public.ClothingItem.where((c) => c.id.in(worn.map((w) => w.clothingItemId)))
+      .select('id', 'slug')
+      .all();
+    const slugOf = new Map(catalog.map((c) => [c.id, c.slug]));
+    const slots: Partial<Record<OutfitSlot, string>> = {};
+    for (const w of worn) {
+      const slug = slugOf.get(w.clothingItemId);
+      if (slug) slots[w.slot as OutfitSlot] = slug;
+    }
+    return slots;
+  }
+
+  async saveEquippedItems(userId: string, characterId: string, items: WornItem[]): Promise<boolean> {
+    const attempt = () =>
+      this.db.transaction(async (tx) => {
+        const owned = await tx.orm.public.Character.where({ id: characterId, ownerId: userId })
+          .where((c) => c.deletedAt.isNull())
+          .select('id')
+          .first();
+        if (!owned) return false;
+
+        // Catalog rows, created on first use.
+        const existing = await tx.orm.public.ClothingItem.where((c) => c.slug.in(items.map((i) => i.slug)))
+          .select('id', 'slug')
+          .all();
+        const idOf = new Map(existing.map((c) => [c.slug, c.id]));
+        for (const item of items) {
+          if (idOf.has(item.slug)) continue;
+          const created = await tx.orm.public.ClothingItem.select('id').create({
+            slug: item.slug,
+            name: item.name,
+            category: item.category,
+          });
+          idOf.set(item.slug, created.id);
+        }
+
+        // The character's equipped outfit, made on the first save.
+        let outfitId = (await tx.orm.public.EquippedOutfit.where({ characterId }).select('outfitId').first())?.outfitId;
+        if (!outfitId) {
+          const outfit = await tx.orm.public.Outfit.select('id').create({ characterId, name: 'Wardrobe' });
+          await tx.orm.public.EquippedOutfit.create({ characterId, outfitId: outfit.id });
+          outfitId = outfit.id;
+        }
+
+        await tx.orm.public.OutfitItem.where({ outfitId, characterId }).deleteAll();
+        for (const item of items) {
+          await tx.orm.public.OutfitItem.create({
+            outfitId,
+            characterId,
+            clothingItemId: idOf.get(item.slug)!,
+            category: item.category,
+            slot: item.slot,
+          });
+        }
+        return true;
+      });
+
+    try {
+      return await attempt();
+    } catch (error) {
+      // Two first saves at once (same new catalog row, or both equipping):
+      // the loser rolled back; run it once more on the new state.
+      const e = error as { sqlState?: string; code?: string };
+      if (e?.sqlState === '23505' || e?.code === '23505') return attempt();
+      throw error;
+    }
   }
 
   // --- Activity and push --------------------------------------------------

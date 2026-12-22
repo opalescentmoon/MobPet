@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../controllers/chat_controller.dart';
 import '../models/character.dart';
+import '../models/chibi.dart';
 import '../services/chat_service.dart';
 import '../services/message_filter.dart';
 import '../services/mock_chat_service.dart';
@@ -27,6 +28,7 @@ class ChatPage extends StatefulWidget {
     this.onOpenBotProfile,
     this.onOpenSettings,
     this.controller,
+    this.face,
   });
 
   final Character character;
@@ -43,6 +45,10 @@ class ChatPage extends StatefulWidget {
   final ChatService? chatService;
   final MessageFilter? messageFilter;
   final PhoneLauncher launchPhone;
+
+  /// The companion's saved look: its face is the header picture when there
+  /// is no uploaded one.
+  final ChibiLook? face;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -102,6 +108,7 @@ class _ChatPageState extends State<ChatPage> {
                 // this page is open.
                 name: _controller.character.name,
                 avatar: avatarAsset == null ? null : AssetImage(avatarAsset),
+                face: widget.face,
                 onBack: canPop ? () => Navigator.of(context).maybePop() : null,
                 onAvatarTap: widget.onOpenBotProfile,
                 onSettingsTap: widget.onOpenSettings,

@@ -186,20 +186,20 @@ void main() {
           reason: 'the first message had no earlier history');
     });
 
-    testWidgets('wardrobe opens a bottom sheet that closes with Close or a tap outside', (tester) async {
+    testWidgets('wardrobe opens a bottom sheet that closes with a swipe down or a tap outside', (tester) async {
       await Home().pump(tester);
       await tester.tap(find.byKey(const ValueKey('home-wardrobe')));
       await tester.pumpAndSettle();
-      expect(find.text('Wardrobe'), findsWidgets);
-      expect(find.text('Character customization is coming soon!'), findsOneWidget);
+      expect(find.byKey(const ValueKey('wardrobe-sheet')), findsOneWidget);
+      expect(find.bySemanticsLabel('Wardrobe'), findsWidgets);
 
-      await tester.tap(find.byKey(const ValueKey('wardrobe-close')));
+      await tester.dragFrom(const Offset(100, 410), const Offset(0, 300)); // its top edge, downwards
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('wardrobe-sheet')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('home-wardrobe')));
       await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(20, 120)); // the dimmed area above the sheet
+      await tester.tapAt(const Offset(20, 120)); // the area above the sheet
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('wardrobe-sheet')), findsNothing);
     });

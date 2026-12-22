@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,8 +45,11 @@ void main() {
       int at(String name) => layers.indexWhere((l) => l.asset.endsWith('$name.png'));
       expect(at('asset_sprite_layer_back_hair'), 0);
       expect(at('asset_sprite_layer_R_arm_outfit'), lessThan(at('asset_sprite_layer_BODY')));
-      expect(at('asset_sprite_layer_BODY'), lessThan(at('asset_sprite_layer_R_leg_outfit')),
-          reason: 'otherwise the skin covers the waist of the trousers');
+      expect(
+        at('asset_sprite_layer_BODY'),
+        lessThan(at('asset_sprite_layer_R_leg_outfit')),
+        reason: 'otherwise the skin covers the waist of the trousers',
+      );
       expect(at('asset_sprite_layer_L_outfit_leg'), lessThan(at('asset_sprite_layer_body_outfit')));
       expect(at('asset_sprite_layer_body_outfit'), lessThan(at('asset_sprite_layer_L_arm')));
       expect(at('asset_sprite_layer_head'), lessThan(at('asset_sprite_layer_eye1')));
@@ -53,23 +57,31 @@ void main() {
       expect(layers.last.part, ChibiPart.halo);
     });
 
+    test('front and back hair use their own styles, in one colour', () {
+      final files = const ChibiLook(frontHair: 2, backHair: 4, hairColor: HairColor.brown).layers.map((l) => l.asset);
+      expect(files, contains('assets/characters/body/hair/front/asset_sprite_layer_front_hair2_brown.png'));
+      expect(files, contains('assets/characters/body/hair/back/asset_sprite_layer_back_hair4_brown.png'));
+    });
+
     test('every combination of options points at artwork that exists', () {
       final looks = [
-        for (var hair = 1; hair <= ChibiLook.hairStyles; hair++)
-          for (final color in HairColor.values)
-            for (var eyes = 1; eyes <= ChibiLook.eyeShapes; eyes++)
-              for (final iris in IrisColor.values)
-                for (var outfit = 1; outfit <= ChibiLook.tops; outfit++)
-                  ChibiLook(
-                    hairStyle: hair,
-                    hairColor: color,
-                    eyes: eyes,
-                    iris: iris,
-                    mouth: outfit,
-                    top: outfit,
-                    bottom: outfit,
-                    accessory: outfit - 1,
-                  ),
+        for (var front = 1; front <= ChibiLook.hairStyles; front++)
+          for (var back = 1; back <= ChibiLook.hairStyles; back++)
+            for (final color in HairColor.values)
+              for (var eyes = 1; eyes <= ChibiLook.eyeShapes; eyes++)
+                for (final iris in IrisColor.values)
+                  for (var outfit = 1; outfit <= ChibiLook.tops; outfit++)
+                    ChibiLook(
+                      frontHair: front,
+                      backHair: back,
+                      hairColor: color,
+                      eyes: eyes,
+                      iris: iris,
+                      mouth: outfit,
+                      top: outfit,
+                      bottom: outfit,
+                      accessory: outfit - 1,
+                    ),
       ];
       final missing = {
         for (final look in looks)
@@ -83,10 +95,18 @@ void main() {
     test('limbs move with their clothes', () {
       for (final layer in ChibiLook.standard.layers) {
         final file = layer.asset.split('/').last;
-        if (file.contains('L_arm') || file.contains('L_outfit_arm')) expect(layer.part, ChibiPart.armLeft, reason: file);
-        if (file.contains('R_Arm') || file.contains('R_arm')) expect(layer.part, ChibiPart.armRight, reason: file);
-        if (file.contains('L_leg') || file.contains('L_outfit_leg')) expect(layer.part, ChibiPart.legLeft, reason: file);
-        if (file.contains('R_leg')) expect(layer.part, ChibiPart.legRight, reason: file);
+        if (file.contains('L_arm') || file.contains('L_outfit_arm')) {
+          expect(layer.part, ChibiPart.armLeft, reason: file);
+        }
+        if (file.contains('R_Arm') || file.contains('R_arm')) {
+          expect(layer.part, ChibiPart.armRight, reason: file);
+        }
+        if (file.contains('L_leg') || file.contains('L_outfit_leg')) {
+          expect(layer.part, ChibiPart.legLeft, reason: file);
+        }
+        if (file.contains('R_leg')) {
+          expect(layer.part, ChibiPart.legRight, reason: file);
+        }
       }
     });
 
@@ -99,8 +119,10 @@ void main() {
       expect(named(ChibiLook.standard, 'asset_sprite_layer_R_leg').clipTop, 419);
       expect(named(ChibiLook.standard, 'asset_sprite_layer_L_leg').clipTop, 419);
       // ...and not at all under full-length trousers.
-      expect(const ChibiLook(bottom: 2).layers.where((l) => l.asset.contains('/base/') && l.asset.contains('_leg')),
-          isEmpty);
+      expect(
+        const ChibiLook(bottom: 2).layers.where((l) => l.asset.contains('/base/') && l.asset.contains('_leg')),
+        isEmpty,
+      );
     });
 
     test('sent to the overlay as {asset, part, clips}', () {
@@ -110,6 +132,71 @@ void main() {
       });
       final body = ChibiLook.standard.layers.singleWhere((l) => l.asset.endsWith('BODY.png'));
       expect(body.toJson()['clipBottom'], 355);
+    });
+  });
+
+  group('ChibiLook: stored as stable ids', () {
+    test('the default look', () {
+      expect(ChibiLook.standard.toJson(), {
+        'frontHair': 'front_hair_1',
+        'backHair': 'back_hair_1',
+        'hairColor': 'grey',
+        'eyes': 'eyes_1',
+        'iris': 'blue',
+        'mouth': 'mouth_1',
+        'top': 'top_01',
+        'bottom': 'bottom_01',
+        'accessory': 'halo',
+      });
+    });
+
+    test('every combination reads back as itself', () {
+      for (var hair = 1; hair <= ChibiLook.hairStyles; hair++) {
+        final back = ChibiLook.hairStyles + 1 - hair; // mixed: front 1 with back 4, ...
+        for (final color in HairColor.values) {
+          for (final iris in IrisColor.values) {
+            for (var accessory = 0; accessory <= 1; accessory++) {
+              final look = ChibiLook(
+                frontHair: hair,
+                backHair: back,
+                hairColor: color,
+                eyes: 2,
+                iris: iris,
+                mouth: 2,
+                top: 2,
+                bottom: 2,
+                accessory: accessory,
+              );
+              expect(ChibiLook.fromJson(look.toJson()), look);
+            }
+          }
+        }
+      }
+      expect(const ChibiLook(accessory: 0).toJson()['accessory'], isNull);
+    });
+
+    test('values this version does not know fall back to the default for that choice', () {
+      final look = ChibiLook.fromJson({
+        'frontHair': 'front_hair_9',
+        'backHair': 'back_hair_3',
+        'hairColor': 'blue',
+        'eyes': 'eyes_2',
+        'iris': 'violet',
+        'mouth': 7,
+        'top': 'top_02',
+        'bottom': '../../secret.png',
+        'accessory': 'crown',
+      });
+      expect(look, const ChibiLook(backHair: 3, eyes: 2, top: 2, accessory: 0));
+      expect(ChibiLook.fromJson({}), const ChibiLook(accessory: 0));
+    });
+
+    test('copyWith changes only what it names', () {
+      const look = ChibiLook(frontHair: 3, iris: IrisColor.green);
+      expect(look.copyWith(top: 2), const ChibiLook(frontHair: 3, iris: IrisColor.green, top: 2));
+      expect(look.copyWith(backHair: 4), const ChibiLook(frontHair: 3, backHair: 4, iris: IrisColor.green));
+      expect(look.copyWith(accessory: 0).accessory, 0);
+      expect(look.copyWith(), look);
     });
   });
 
@@ -161,27 +248,33 @@ void main() {
       final shoulder = MatrixUtils.transformPoint(arm, Offset(ChibiRig.shoulderRight.x, ChibiRig.shoulderRight.y));
       expect(shoulder.dx, closeTo(ChibiRig.shoulderRight.x, 0.001));
       expect(shoulder.dy, closeTo(ChibiRig.shoulderRight.y, 0.001));
-      final hand = MatrixUtils.transformPoint(arm, Offset(ChibiRig.shoulderRight.x - 30, ChibiRig.shoulderRight.y + 60));
+      final hand = MatrixUtils.transformPoint(
+        arm,
+        Offset(ChibiRig.shoulderRight.x - 30, ChibiRig.shoulderRight.y + 60),
+      );
       expect(hand.dx, lessThan(ChibiRig.shoulderRight.x - 30), reason: 'the hand moves outwards');
 
       const blink = ChibiPose(eyeOpen: 0.1);
       final eyes = ChibiFigure.matrixFor(ChibiPart.eyes, blink);
       expect(MatrixUtils.transformPoint(eyes, const Offset(0, ChibiRig.eyeLine)).dy, closeTo(ChibiRig.eyeLine, 0.001));
-      expect(MatrixUtils.transformPoint(eyes, const Offset(0, ChibiRig.eyeLine + 20)).dy,
-          closeTo(ChibiRig.eyeLine + 2, 0.001));
+      expect(
+        MatrixUtils.transformPoint(eyes, const Offset(0, ChibiRig.eyeLine + 20)).dy,
+        closeTo(ChibiRig.eyeLine + 2, 0.001),
+      );
     });
   });
 
   group('ChibiFigure', () {
     tearDown(() => ChibiFigure.animate = false);
 
-    Future<void> pumpFigure(WidgetTester tester, Widget figure, {bool reduceMotion = false}) =>
-        tester.pumpWidget(MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(size: const Size(400, 800), disableAnimations: reduceMotion),
-            child: Center(child: SizedBox(width: 210, height: 336, child: figure)),
-          ),
-        ));
+    Future<void> pumpFigure(WidgetTester tester, Widget figure, {bool reduceMotion = false}) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: const Size(400, 800), disableAnimations: reduceMotion),
+          child: Center(child: SizedBox(width: 210, height: 336, child: figure)),
+        ),
+      ),
+    );
 
     List<Matrix4> transforms(WidgetTester tester) => tester
         .widgetList<Transform>(find.descendant(of: find.byType(ChibiFigure), matching: find.byType(Transform)))
@@ -194,12 +287,14 @@ void main() {
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
       expect(images.length, ChibiLook.standard.layers.length);
       expect(images.map((i) => (i.image as AssetImage).assetName), ChibiLook.standard.layers.map((l) => l.asset));
-      final box = tester.getRect(
-          find.descendant(of: find.byType(FittedBox), matching: find.byType(SizedBox)).first);
-      // 210×336 is wider than the artwork's proportions: full height, centred.
-      expect(box.height, closeTo(336, 1));
-      expect(box.width, closeTo(336 * ChibiRig.viewWidth / ChibiRig.viewHeight, 1));
+      final box = tester.getRect(find.descendant(of: find.byType(FittedBox), matching: find.byType(SizedBox)).first);
+      // Fills 210×336 as far as the artwork's proportions allow, centred.
+      final scale = math.min(210 / ChibiRig.viewWidth, 336 / ChibiRig.viewHeight);
+      expect(box.width, closeTo(ChibiRig.viewWidth * scale, 1));
+      expect(box.height, closeTo(ChibiRig.viewHeight * scale, 1));
+      expect(math.max(box.width - 210, box.height - 336).abs(), lessThan(1), reason: 'touches two sides');
       expect(box.center.dx, closeTo(tester.getCenter(find.byType(ChibiFigure)).dx, 1));
+      expect(box.center.dy, closeTo(tester.getCenter(find.byType(ChibiFigure)).dy, 1));
     });
 
     testWidgets('idle: keeps moving over time', (tester) async {
@@ -229,7 +324,8 @@ void main() {
     testWidgets('can face the other way', (tester) async {
       await pumpFigure(tester, const ChibiFigure(facingRight: true));
       final flip = tester.widget<Transform>(
-          find.descendant(of: find.byType(ChibiFigure), matching: find.byType(Transform)).first);
+        find.descendant(of: find.byType(ChibiFigure), matching: find.byType(Transform)).first,
+      );
       expect(flip.transform.entry(0, 0), -1);
     });
   });

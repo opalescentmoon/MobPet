@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/chibi.dart';
 import '../../theme/app_theme.dart';
+import '../chibi/chibi_face.dart';
 
 /// Shared building blocks of the Bot Profile and User Settings pages: a
 /// messaging-app style profile layout with a back arrow, a large round
@@ -88,18 +90,27 @@ class ProfileScaffold extends StatelessWidget {
   }
 }
 
-/// The large round profile picture. Shows a person icon on the placeholder
-/// colour until pictures can be uploaded.
+/// The large round profile picture: [image] if there is one, otherwise
+/// [face] (the companion's chibi face), otherwise a person icon.
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, this.image, this.onTap, this.semanticLabel = 'Profile picture'});
+  const ProfileAvatar({super.key, this.image, this.face, this.onTap, this.semanticLabel = 'Profile picture'});
 
   final ImageProvider? image;
+
+  /// The companion's saved look, drawn when there is no [image] (or it
+  /// can't be loaded).
+  final ChibiLook? face;
   final VoidCallback? onTap;
   final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final p = MobPetPalette.of(context);
+    final look = face;
+    final fallback = look != null
+        ? ChibiFace(look: look, background: p.avatarPlaceholder)
+        : Icon(Icons.person_rounded, size: 76, color: p.onAvatarPlaceholder.withValues(alpha: 0.9));
+    final picture = image;
     return Center(
       child: Semantics(
         label: semanticLabel,
@@ -114,12 +125,20 @@ class ProfileAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: p.avatarPlaceholder,
-              image: image == null ? null : DecorationImage(image: image!, fit: BoxFit.cover),
               boxShadow: [BoxShadow(color: p.shadow, blurRadius: 10, offset: const Offset(0, 3))],
             ),
-            child: image == null
-                ? Icon(Icons.person_rounded, size: 76, color: p.onAvatarPlaceholder.withValues(alpha: 0.9))
-                : null,
+            child: picture == null
+                ? fallback
+                : ClipOval(
+                    child: Image(
+                      key: const ValueKey('profile-picture'),
+                      image: picture,
+                      fit: BoxFit.cover,
+                      width: ProfileMetrics.avatarSize,
+                      height: ProfileMetrics.avatarSize,
+                      errorBuilder: (_, _, _) => fallback,
+                    ),
+                  ),
           ),
         ),
       ),

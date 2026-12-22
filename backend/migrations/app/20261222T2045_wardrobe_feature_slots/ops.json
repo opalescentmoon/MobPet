@@ -1,0 +1,293 @@
+[
+  {
+    "id": "dropCheckConstraint.ClothingItem.ClothingItem_category_check_aa954bdc",
+    "label": "Drop check constraint \"ClothingItem_category_check_aa954bdc\" on \"ClothingItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ClothingItem_category_check_aa954bdc",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ClothingItem_category_check_aa954bdc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"ClothingItem_category_check_aa954bdc\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"ClothingItem_category_check_aa954bdc\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" DROP CONSTRAINT \"ClothingItem_category_check_aa954bdc\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ClothingItem_category_check_aa954bdc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ClothingItem_category_check_aa954bdc\" on \"ClothingItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.OutfitItem.OutfitItem_category_check_aa954bdc",
+    "label": "Drop check constraint \"OutfitItem_category_check_aa954bdc\" on \"OutfitItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_category_check_aa954bdc",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_category_check_aa954bdc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OutfitItem_category_check_aa954bdc\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"OutfitItem_category_check_aa954bdc\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" DROP CONSTRAINT \"OutfitItem_category_check_aa954bdc\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OutfitItem_category_check_aa954bdc\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_aa954bdc",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_category_check_aa954bdc\" on \"OutfitItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.OutfitItem.OutfitItem_slot_check_441b4b2b",
+    "label": "Drop check constraint \"OutfitItem_slot_check_441b4b2b\" on \"OutfitItem\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_slot_check_441b4b2b",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_slot_check_441b4b2b\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_441b4b2b",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OutfitItem_slot_check_441b4b2b\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"OutfitItem_slot_check_441b4b2b\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" DROP CONSTRAINT \"OutfitItem_slot_check_441b4b2b\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OutfitItem_slot_check_441b4b2b\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_441b4b2b",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_slot_check_441b4b2b\" on \"OutfitItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ClothingItem.ClothingItem_category_check_4fd3a6ab",
+    "label": "Add check constraint \"ClothingItem_category_check_4fd3a6ab\" on \"ClothingItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ClothingItem_category_check_4fd3a6ab",
+        "table": "ClothingItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ClothingItem_category_check_4fd3a6ab\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_4fd3a6ab",
+          "public",
+          "\"public\".\"ClothingItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ClothingItem_category_check_4fd3a6ab\" on \"ClothingItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"ClothingItem_category_check_4fd3a6ab\"",
+        "sql": "ALTER TABLE \"public\".\"ClothingItem\" ADD CONSTRAINT \"ClothingItem_category_check_4fd3a6ab\" CHECK (\"category\" IN ('TOP', 'BOTTOM', 'ACCESSORY', 'HAIRSTYLE', 'HAIR_FRONT', 'HAIR_BACK', 'EYES', 'IRIS', 'MOUTH', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"ClothingItem_category_check_4fd3a6ab\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "ClothingItem_category_check_4fd3a6ab",
+          "public",
+          "\"public\".\"ClothingItem\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OutfitItem.OutfitItem_category_check_4fd3a6ab",
+    "label": "Add check constraint \"OutfitItem_category_check_4fd3a6ab\" on \"OutfitItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_category_check_4fd3a6ab",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_category_check_4fd3a6ab\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_4fd3a6ab",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_category_check_4fd3a6ab\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"OutfitItem_category_check_4fd3a6ab\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" ADD CONSTRAINT \"OutfitItem_category_check_4fd3a6ab\" CHECK (\"category\" IN ('TOP', 'BOTTOM', 'ACCESSORY', 'HAIRSTYLE', 'HAIR_FRONT', 'HAIR_BACK', 'EYES', 'IRIS', 'MOUTH', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"OutfitItem_category_check_4fd3a6ab\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "OutfitItem_category_check_4fd3a6ab",
+          "public",
+          "\"public\".\"OutfitItem\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OutfitItem.OutfitItem_slot_check_876592e1",
+    "label": "Add check constraint \"OutfitItem_slot_check_876592e1\" on \"OutfitItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OutfitItem_slot_check_876592e1",
+        "table": "OutfitItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OutfitItem_slot_check_876592e1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_876592e1",
+          "public",
+          "\"public\".\"OutfitItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OutfitItem_slot_check_876592e1\" on \"OutfitItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"OutfitItem_slot_check_876592e1\"",
+        "sql": "ALTER TABLE \"public\".\"OutfitItem\" ADD CONSTRAINT \"OutfitItem_slot_check_876592e1\" CHECK (\"slot\" IN ('TOP', 'BOTTOM', 'HAIRSTYLE', 'HAIR_FRONT', 'HAIR_BACK', 'EYES', 'IRIS', 'MOUTH', 'ACCESSORY_1', 'ACCESSORY_2', 'ACCESSORY_3', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"OutfitItem_slot_check_876592e1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "OutfitItem_slot_check_876592e1",
+          "public",
+          "\"public\".\"OutfitItem\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

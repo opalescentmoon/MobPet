@@ -10,6 +10,7 @@ import 'controllers/push_coordinator.dart';
 import 'controllers/session_controller.dart';
 import 'models/bot_profile.dart';
 import 'models/character.dart';
+import 'models/chibi.dart';
 import 'models/user_settings.dart';
 import 'pages/bot_profile.dart';
 import 'pages/chat.dart';
@@ -303,6 +304,9 @@ class _HomeShellState extends State<HomeShell> {
   String? _botError;
   UserSettings? _settings;
 
+  /// The companion's saved look; null until it loads.
+  ChibiLook? _look;
+
   late final ChatController _chat = ChatController(
     character: _character,
     chatService: widget.chatService,
@@ -321,6 +325,7 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(_overlay.attach());
     unawaited(_loadProfile());
     unawaited(_loadSettings());
+    unawaited(_loadLook());
   }
 
   @override
@@ -368,6 +373,28 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  Future<void> _loadLook() async {
+    ChibiLook look;
+    try {
+      look = await widget.profile.getAppearance();
+    } on ApiException catch (e) {
+      // Shown in the default look; the Wardrobe still works.
+      chatLog('appearance_load_failed', {'code': e.code});
+      look = ChibiLook.standard;
+    }
+    if (!mounted) return;
+    setState(() => _look = look);
+    await _overlay.updateLook(look, name: _name);
+  }
+
+  /// The Wardrobe's Save. Throws if the server refuses; the Wardrobe shows it.
+  Future<ChibiLook> _saveLook(ChibiLook look) async {
+    final stored = await widget.profile.saveAppearance(look);
+    if (mounted) setState(() => _look = stored);
+    unawaited(_overlay.updateLook(stored, name: _name));
+    return stored;
+  }
+
   Character get _character {
     final base = _bot?.toCharacter(base: demoCharacter) ?? demoCharacter;
     final nickname = _settings?.nickname;
@@ -390,7 +417,7 @@ class _HomeShellState extends State<HomeShell> {
   String? get _name => _bot?.name ?? (widget.session == null || _botError != null ? demoCharacter.name : null);
 
   Future<void> _openBotProfile() => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => BotProfilePage(service: widget.profile, onSaved: _setBot),
+        builder: (_) => BotProfilePage(service: widget.profile, onSaved: _setBot, face: _look),
       ));
 
   Future<void> _openSettings() => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -416,6 +443,7 @@ class _HomeShellState extends State<HomeShell> {
           chatService: widget.chatService,
           onOpenBotProfile: _openBotProfile,
           onOpenSettings: _openSettings,
+          face: _look,
         ),
       ));
 
@@ -425,14 +453,16 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) => HomePage(
-        name: _name,
-        avatarUrl: _bot?.avatarUrl,
-        loading: _botLoading && _bot == null,
-        loadError: _bot == null ? _botError : null,
-        onRetry: _loadProfile,
-        overlay: _overlay,
-        onOpenBotProfile: _openBotProfile,
-        onOpenSettings: _openSettings,
-        onOpenChat: _openChat,
-      );
+    name: _name,
+    avatarUrl: _bot?.avatarUrl,
+    loading: _botLoading && _bot == null,
+    loadError: _bot == null ? _botError : null,
+    onRetry: _loadProfile,
+    overlay: _overlay,
+    onOpenBotProfile: _openBotProfile,
+    onOpenSettings: _openSettings,
+    onOpenChat: _openChat,
+    look: _look,
+    onSaveLook: _saveLook,
+  );
 }

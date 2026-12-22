@@ -1,5 +1,6 @@
 import '../models/appearance.dart';
 import '../models/bot_profile.dart';
+import '../models/chibi.dart';
 import '../models/user_settings.dart';
 import 'api_client.dart';
 
@@ -17,6 +18,13 @@ abstract interface class ProfileService {
   /// Keys: `nickname` (String or null), `birthday` (`YYYY-MM-DD` or null),
   /// `notificationsEnabled` (bool), `appearance` (`light`/`dark`/`system`).
   Future<UserSettings> updateSettings(Map<String, Object?> changes);
+
+  /// The companion's saved look (the Wardrobe). The default look when none
+  /// was saved yet.
+  Future<ChibiLook> getAppearance();
+
+  /// Replaces the saved look; returns it as stored.
+  Future<ChibiLook> saveAppearance(ChibiLook look);
 }
 
 class HttpProfileService implements ProfileService {
@@ -39,6 +47,13 @@ class HttpProfileService implements ProfileService {
   @override
   Future<UserSettings> updateSettings(Map<String, Object?> changes) async =>
       UserSettings.fromJson(_map(await _api.patch('/api/me/settings', changes)));
+
+  @override
+  Future<ChibiLook> getAppearance() async => ChibiLook.fromJson(_map(await _api.get('/api/me/character/appearance')));
+
+  @override
+  Future<ChibiLook> saveAppearance(ChibiLook look) async =>
+      ChibiLook.fromJson(_map(await _api.put('/api/me/character/appearance', look.toJson())));
 }
 
 Map<String, dynamic> _map(Object? data) {
@@ -58,6 +73,13 @@ class OfflineProfileService implements ProfileService {
 
   BotProfile _bot;
   UserSettings _settings;
+  ChibiLook _look = ChibiLook.standard;
+
+  @override
+  Future<ChibiLook> getAppearance() async => _look;
+
+  @override
+  Future<ChibiLook> saveAppearance(ChibiLook look) async => _look = look;
 
   @override
   Future<BotProfile> getBotProfile() async => _bot;

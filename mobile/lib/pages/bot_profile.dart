@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/bot_profile.dart';
+import '../models/chibi.dart';
 import '../services/api_client.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
@@ -13,7 +14,11 @@ import '../widgets/profile/profile_widgets.dart';
 /// What is saved here is what the companion becomes: the backend reads the
 /// saved profile for every message, so the next reply already uses it.
 class BotProfilePage extends StatefulWidget {
-  const BotProfilePage({super.key, required this.service, this.onSaved});
+  const BotProfilePage({super.key, required this.service, this.onSaved, this.face});
+
+  /// The companion's saved look: its face is the profile picture until a
+  /// picture is uploaded (an uploaded one always wins).
+  final ChibiLook? face;
 
   final ProfileService service;
 
@@ -176,7 +181,14 @@ class _BotProfilePageState extends State<BotProfilePage> {
                   const SizedBox(height: 8),
                   ProfileAvatar(
                     semanticLabel: '${_name.text} profile picture',
-                    onTap: () => showProfileSnack(context, 'Profile pictures are coming soon.'),
+                    image: _saved?.avatarUrl == null ? null : NetworkImage(_saved!.avatarUrl!),
+                    face: widget.face,
+                    onTap: () => showProfileSnack(
+                      context,
+                      widget.face == null
+                          ? 'Profile pictures are coming soon.'
+                          : "This is ${_name.text}'s face from the Wardrobe. Uploading your own picture is coming soon.",
+                    ),
                   ),
                   const SizedBox(height: 28),
                   ProfileTextField(

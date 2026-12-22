@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'70159ac5704810aec93a5040769ae00bc5c10ed9d888e529b3ce5c74aed4cd04'>;
+  StorageHashBase<'5e0344a8117d4d95a87391db64bfb2511214f1c0ef8b5c507295848c7f7e4bce'>;
 export type ExecutionHash =
   ExecutionHashBase<'d1805e73af09d4e81e1da70b62cff132e7ccb672872221a1b767f4b1ffc76b40'>;
 export type ProfileHash =
@@ -303,8 +303,28 @@ type FieldTypeOverrides = {
       };
       readonly ClothingItem: {
         readonly category: {
-          readonly output: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
-          readonly input: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
+          readonly output:
+            | 'TOP'
+            | 'BOTTOM'
+            | 'ACCESSORY'
+            | 'HAIRSTYLE'
+            | 'HAIR_FRONT'
+            | 'HAIR_BACK'
+            | 'EYES'
+            | 'IRIS'
+            | 'MOUTH'
+            | 'OTHER';
+          readonly input:
+            | 'TOP'
+            | 'BOTTOM'
+            | 'ACCESSORY'
+            | 'HAIRSTYLE'
+            | 'HAIR_FRONT'
+            | 'HAIR_BACK'
+            | 'EYES'
+            | 'IRIS'
+            | 'MOUTH'
+            | 'OTHER';
         };
       };
       readonly CrisisContact: {
@@ -359,14 +379,39 @@ type FieldTypeOverrides = {
       };
       readonly OutfitItem: {
         readonly category: {
-          readonly output: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
-          readonly input: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
+          readonly output:
+            | 'TOP'
+            | 'BOTTOM'
+            | 'ACCESSORY'
+            | 'HAIRSTYLE'
+            | 'HAIR_FRONT'
+            | 'HAIR_BACK'
+            | 'EYES'
+            | 'IRIS'
+            | 'MOUTH'
+            | 'OTHER';
+          readonly input:
+            | 'TOP'
+            | 'BOTTOM'
+            | 'ACCESSORY'
+            | 'HAIRSTYLE'
+            | 'HAIR_FRONT'
+            | 'HAIR_BACK'
+            | 'EYES'
+            | 'IRIS'
+            | 'MOUTH'
+            | 'OTHER';
         };
         readonly slot: {
           readonly output:
             | 'TOP'
             | 'BOTTOM'
             | 'HAIRSTYLE'
+            | 'HAIR_FRONT'
+            | 'HAIR_BACK'
+            | 'EYES'
+            | 'IRIS'
+            | 'MOUTH'
             | 'ACCESSORY_1'
             | 'ACCESSORY_2'
             | 'ACCESSORY_3'
@@ -375,6 +420,11 @@ type FieldTypeOverrides = {
             | 'TOP'
             | 'BOTTOM'
             | 'HAIRSTYLE'
+            | 'HAIR_FRONT'
+            | 'HAIR_BACK'
+            | 'EYES'
+            | 'IRIS'
+            | 'MOUTH'
             | 'ACCESSORY_1'
             | 'ACCESSORY_2'
             | 'ACCESSORY_3'
@@ -452,8 +502,28 @@ type ColumnTypeOverrides = {
     };
     readonly ClothingItem: {
       readonly category: {
-        readonly output: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
-        readonly input: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
+        readonly output:
+          | 'TOP'
+          | 'BOTTOM'
+          | 'ACCESSORY'
+          | 'HAIRSTYLE'
+          | 'HAIR_FRONT'
+          | 'HAIR_BACK'
+          | 'EYES'
+          | 'IRIS'
+          | 'MOUTH'
+          | 'OTHER';
+        readonly input:
+          | 'TOP'
+          | 'BOTTOM'
+          | 'ACCESSORY'
+          | 'HAIRSTYLE'
+          | 'HAIR_FRONT'
+          | 'HAIR_BACK'
+          | 'EYES'
+          | 'IRIS'
+          | 'MOUTH'
+          | 'OTHER';
       };
     };
     readonly CrisisContact: {
@@ -508,14 +578,56 @@ type ColumnTypeOverrides = {
     };
     readonly OutfitItem: {
       readonly category: {
-        readonly output: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
-        readonly input: 'TOP' | 'BOTTOM' | 'ACCESSORY' | 'HAIRSTYLE' | 'OTHER';
+        readonly output:
+          | 'TOP'
+          | 'BOTTOM'
+          | 'ACCESSORY'
+          | 'HAIRSTYLE'
+          | 'HAIR_FRONT'
+          | 'HAIR_BACK'
+          | 'EYES'
+          | 'IRIS'
+          | 'MOUTH'
+          | 'OTHER';
+        readonly input:
+          | 'TOP'
+          | 'BOTTOM'
+          | 'ACCESSORY'
+          | 'HAIRSTYLE'
+          | 'HAIR_FRONT'
+          | 'HAIR_BACK'
+          | 'EYES'
+          | 'IRIS'
+          | 'MOUTH'
+          | 'OTHER';
       };
       readonly slot: {
         readonly output:
-          'TOP' | 'BOTTOM' | 'HAIRSTYLE' | 'ACCESSORY_1' | 'ACCESSORY_2' | 'ACCESSORY_3' | 'OTHER';
+          | 'TOP'
+          | 'BOTTOM'
+          | 'HAIRSTYLE'
+          | 'HAIR_FRONT'
+          | 'HAIR_BACK'
+          | 'EYES'
+          | 'IRIS'
+          | 'MOUTH'
+          | 'ACCESSORY_1'
+          | 'ACCESSORY_2'
+          | 'ACCESSORY_3'
+          | 'OTHER';
         readonly input:
-          'TOP' | 'BOTTOM' | 'HAIRSTYLE' | 'ACCESSORY_1' | 'ACCESSORY_2' | 'ACCESSORY_3' | 'OTHER';
+          | 'TOP'
+          | 'BOTTOM'
+          | 'HAIRSTYLE'
+          | 'HAIR_FRONT'
+          | 'HAIR_BACK'
+          | 'EYES'
+          | 'IRIS'
+          | 'MOUTH'
+          | 'ACCESSORY_1'
+          | 'ACCESSORY_2'
+          | 'ACCESSORY_3'
+          | 'OTHER';
       };
     };
     readonly SafetyEvent: {
@@ -3606,7 +3718,18 @@ type ContractBase = Omit<
             };
             readonly ClothingCategory: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['TOP', 'BOTTOM', 'ACCESSORY', 'HAIRSTYLE', 'OTHER'];
+              readonly values: readonly [
+                'TOP',
+                'BOTTOM',
+                'ACCESSORY',
+                'HAIRSTYLE',
+                'HAIR_FRONT',
+                'HAIR_BACK',
+                'EYES',
+                'IRIS',
+                'MOUTH',
+                'OTHER',
+              ];
             };
             readonly CrisisContactKind: {
               readonly kind: 'valueSet';
@@ -3668,6 +3791,11 @@ type ContractBase = Omit<
                 'TOP',
                 'BOTTOM',
                 'HAIRSTYLE',
+                'HAIR_FRONT',
+                'HAIR_BACK',
+                'EYES',
+                'IRIS',
+                'MOUTH',
                 'ACCESSORY_1',
                 'ACCESSORY_2',
                 'ACCESSORY_3',
@@ -6215,6 +6343,11 @@ type ContractBase = Omit<
               { readonly name: 'BOTTOM'; readonly value: 'BOTTOM' },
               { readonly name: 'ACCESSORY'; readonly value: 'ACCESSORY' },
               { readonly name: 'HAIRSTYLE'; readonly value: 'HAIRSTYLE' },
+              { readonly name: 'HAIR_FRONT'; readonly value: 'HAIR_FRONT' },
+              { readonly name: 'HAIR_BACK'; readonly value: 'HAIR_BACK' },
+              { readonly name: 'EYES'; readonly value: 'EYES' },
+              { readonly name: 'IRIS'; readonly value: 'IRIS' },
+              { readonly name: 'MOUTH'; readonly value: 'MOUTH' },
               { readonly name: 'OTHER'; readonly value: 'OTHER' },
             ];
           };
@@ -6301,6 +6434,11 @@ type ContractBase = Omit<
               { readonly name: 'TOP'; readonly value: 'TOP' },
               { readonly name: 'BOTTOM'; readonly value: 'BOTTOM' },
               { readonly name: 'HAIRSTYLE'; readonly value: 'HAIRSTYLE' },
+              { readonly name: 'HAIR_FRONT'; readonly value: 'HAIR_FRONT' },
+              { readonly name: 'HAIR_BACK'; readonly value: 'HAIR_BACK' },
+              { readonly name: 'EYES'; readonly value: 'EYES' },
+              { readonly name: 'IRIS'; readonly value: 'IRIS' },
+              { readonly name: 'MOUTH'; readonly value: 'MOUTH' },
               { readonly name: 'ACCESSORY_1'; readonly value: 'ACCESSORY_1' },
               { readonly name: 'ACCESSORY_2'; readonly value: 'ACCESSORY_2' },
               { readonly name: 'ACCESSORY_3'; readonly value: 'ACCESSORY_3' },
@@ -6344,6 +6482,11 @@ type ContractBase = Omit<
             { readonly name: 'BOTTOM'; readonly value: 'BOTTOM' },
             { readonly name: 'ACCESSORY'; readonly value: 'ACCESSORY' },
             { readonly name: 'HAIRSTYLE'; readonly value: 'HAIRSTYLE' },
+            { readonly name: 'HAIR_FRONT'; readonly value: 'HAIR_FRONT' },
+            { readonly name: 'HAIR_BACK'; readonly value: 'HAIR_BACK' },
+            { readonly name: 'EYES'; readonly value: 'EYES' },
+            { readonly name: 'IRIS'; readonly value: 'IRIS' },
+            { readonly name: 'MOUTH'; readonly value: 'MOUTH' },
             { readonly name: 'OTHER'; readonly value: 'OTHER' },
           ];
           readonly CrisisContactKind: readonly [
@@ -6403,6 +6546,11 @@ type ContractBase = Omit<
             { readonly name: 'TOP'; readonly value: 'TOP' },
             { readonly name: 'BOTTOM'; readonly value: 'BOTTOM' },
             { readonly name: 'HAIRSTYLE'; readonly value: 'HAIRSTYLE' },
+            { readonly name: 'HAIR_FRONT'; readonly value: 'HAIR_FRONT' },
+            { readonly name: 'HAIR_BACK'; readonly value: 'HAIR_BACK' },
+            { readonly name: 'EYES'; readonly value: 'EYES' },
+            { readonly name: 'IRIS'; readonly value: 'IRIS' },
+            { readonly name: 'MOUTH'; readonly value: 'MOUTH' },
             { readonly name: 'ACCESSORY_1'; readonly value: 'ACCESSORY_1' },
             { readonly name: 'ACCESSORY_2'; readonly value: 'ACCESSORY_2' },
             { readonly name: 'ACCESSORY_3'; readonly value: 'ACCESSORY_3' },

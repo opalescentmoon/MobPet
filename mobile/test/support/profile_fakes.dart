@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:mobile/models/bot_profile.dart';
+import 'package:mobile/models/chibi.dart';
 import 'package:mobile/models/user_settings.dart';
 import 'package:mobile/services/api_client.dart';
 import 'package:mobile/services/auth_service.dart';
@@ -25,6 +28,28 @@ class FakeProfileService implements ProfileService {
 
   /// When set, getBotProfile waits for it (to observe the loading state).
   Future<void>? botGate;
+
+  ChibiLook look = ChibiLook.standard;
+  final savedLooks = <ChibiLook>[];
+  ApiException? failAppearanceLoad;
+
+  /// When set, saveAppearance waits for it (to observe the saving state).
+  Completer<void>? saveGate;
+
+  @override
+  Future<ChibiLook> getAppearance() async {
+    if (failAppearanceLoad != null) throw failAppearanceLoad!;
+    return look;
+  }
+
+  @override
+  Future<ChibiLook> saveAppearance(ChibiLook look) async {
+    savedLooks.add(look);
+    if (saveGate != null) await saveGate!.future;
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    _maybeFail();
+    return this.look = look;
+  }
 
   @override
   Future<BotProfile> getBotProfile() async {

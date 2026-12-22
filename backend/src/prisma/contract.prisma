@@ -91,12 +91,22 @@ enum CharacterAssetType {
   OTHER      = "OTHER"
 }
 
+// What a wardrobe catalog item is. Besides clothes, the Wardrobe picks the
+// chibi's features from the same catalog: HAIR_FRONT and HAIR_BACK (each a
+// style in a colour, chosen separately), EYES (shape), IRIS (eye colour) and
+// MOUTH. HAIRSTYLE predates them and the Wardrobe does not use it. The artwork
+// ships with the app; rows hold stable ids (slug), never image bytes or paths.
 enum ClothingCategory {
   @@type("pg/text@1")
   TOP       = "TOP"
   BOTTOM    = "BOTTOM"
   ACCESSORY = "ACCESSORY"
   HAIRSTYLE = "HAIRSTYLE"
+  HAIR_FRONT = "HAIR_FRONT"
+  HAIR_BACK = "HAIR_BACK"
+  EYES      = "EYES"
+  IRIS      = "IRIS"
+  MOUTH     = "MOUTH"
   OTHER     = "OTHER"
 }
 
@@ -107,6 +117,11 @@ enum OutfitSlot {
   TOP         = "TOP"
   BOTTOM      = "BOTTOM"
   HAIRSTYLE   = "HAIRSTYLE"
+  HAIR_FRONT  = "HAIR_FRONT"
+  HAIR_BACK   = "HAIR_BACK"
+  EYES        = "EYES"
+  IRIS        = "IRIS"
+  MOUTH       = "MOUTH"
   ACCESSORY_1 = "ACCESSORY_1"
   ACCESSORY_2 = "ACCESSORY_2"
   ACCESSORY_3 = "ACCESSORY_3"

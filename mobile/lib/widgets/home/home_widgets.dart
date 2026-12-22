@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/chibi.dart';
 import '../../theme/app_theme.dart';
+import '../chibi/chibi_face.dart';
 import '../chibi/chibi_figure.dart';
 
 abstract final class HomeMetrics {
@@ -14,21 +15,27 @@ abstract final class HomeMetrics {
   static const double actionHeight = 50;
 }
 
-/// The companion's round profile picture (upper left). A solid circle until
-/// a picture exists. Opens the Bot Profile.
+/// The companion's round profile picture (upper left): the uploaded picture
+/// if there is one, otherwise its chibi face. Opens the Bot Profile.
 class CompanionAvatarButton extends StatelessWidget {
-  const CompanionAvatarButton({super.key, required this.name, this.imageUrl, this.onTap});
+  const CompanionAvatarButton({super.key, required this.name, this.imageUrl, this.face, this.onTap});
 
   final String name;
 
-  /// The saved character picture, when there is one.
+  /// The uploaded character picture, when there is one.
   final String? imageUrl;
+
+  /// The saved look, drawn when there is no picture (or it fails to load).
+  /// Null while it loads: a plain circle.
+  final ChibiLook? face;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = MobPetPalette.of(context);
     final url = imageUrl;
+    final look = face;
+    final fallback = look == null ? null : ChibiFace(look: look, background: p.avatarPlaceholder);
     return Semantics(
       button: true,
       label: "Open $name's profile",
@@ -42,12 +49,12 @@ class CompanionAvatarButton extends StatelessWidget {
           child: SizedBox.square(
             dimension: HomeMetrics.avatarSize,
             child: url == null
-                ? null
+                ? fallback
                 : Image.network(
                     url,
                     fit: BoxFit.cover,
-                    // Keep the plain circle if the picture can't be loaded.
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    // The face (or the plain circle) if the picture can't be loaded.
+                    errorBuilder: (_, _, _) => fallback ?? const SizedBox.shrink(),
                   ),
           ),
         ),

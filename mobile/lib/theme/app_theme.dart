@@ -39,6 +39,12 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
     required this.homeIcon,
     required this.homeAction,
     required this.onHomeAction,
+    required this.wardrobeBackground,
+    required this.wardrobeBand,
+    required this.wardrobeSelected,
+    required this.wardrobeAccent,
+    required this.wardrobeSave,
+    required this.wardrobeTile,
   });
 
   final Brightness brightness;
@@ -90,6 +96,24 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
   final Color homeAction;
   final Color onHomeAction;
 
+  // Wardrobe sheet.
+  final Color wardrobeBackground;
+
+  /// The band of category buttons...
+  final Color wardrobeBand;
+
+  /// ...and the selected one's lighter background.
+  final Color wardrobeSelected;
+
+  /// Text, icons, the selection outline and the Save checkmark.
+  final Color wardrobeAccent;
+
+  /// The round Save button.
+  final Color wardrobeSave;
+
+  /// Behind each option's picture.
+  final Color wardrobeTile;
+
   static const light = MobPetPalette(
     brightness: Brightness.light,
     chatBackground: AppColors.chatBackground,
@@ -117,6 +141,12 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
     homeIcon: AppColors.profileAccent,
     homeAction: AppColors.profileAccent,
     onHomeAction: Color(0xFFFFFFFF),
+    wardrobeBackground: Color(0xFFFFD8E4),
+    wardrobeBand: Color(0xFFD17E7E),
+    wardrobeSelected: Color(0xFFFFCBCB),
+    wardrobeAccent: Color(0xFFD17E7E),
+    wardrobeSave: Color(0xFFFFCBCB),
+    wardrobeTile: Color(0xFFFFFFFF),
   );
 
   static const dark = MobPetPalette(
@@ -146,6 +176,13 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
     homeIcon: Color(0xFFE9A0AD),
     homeAction: AppColors.profileAccent,
     onHomeAction: Color(0xFFFFFFFF),
+    wardrobeBackground: Color(0xFF292128),
+    wardrobeBand: Color(0xFF493842),
+    wardrobeSelected: Color(0xFF65434F),
+    wardrobeAccent: Color(0xFFE9A0AD),
+    wardrobeSave: Color(0xFF493842),
+    // Lighter than the background, so the artwork's dark outlines still read.
+    wardrobeTile: Color(0xFF3F333C),
   );
 
   /// The palette of the current theme; the light one when none is set (e.g.
@@ -194,6 +231,12 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
       homeIcon: c(homeIcon, other.homeIcon),
       homeAction: c(homeAction, other.homeAction),
       onHomeAction: c(onHomeAction, other.onHomeAction),
+      wardrobeBackground: c(wardrobeBackground, other.wardrobeBackground),
+      wardrobeBand: c(wardrobeBand, other.wardrobeBand),
+      wardrobeSelected: c(wardrobeSelected, other.wardrobeSelected),
+      wardrobeAccent: c(wardrobeAccent, other.wardrobeAccent),
+      wardrobeSave: c(wardrobeSave, other.wardrobeSave),
+      wardrobeTile: c(wardrobeTile, other.wardrobeTile),
     );
   }
 }

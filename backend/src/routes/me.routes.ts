@@ -4,7 +4,9 @@ import { z } from 'zod';
 
 import { requireAccounts, requireAuth } from '../middleware/auth.js';
 import {
+  appearanceFields,
   bearer,
+  OkAppearanceSchema,
   OkBotProfileSchema,
   OkNullSchema,
   OkUserSchema,
@@ -66,6 +68,16 @@ export const UserSettingsUpdateSchema = z
   .refine(atLeastOneField, 'Send at least one field to change')
   .meta({ id: 'UserSettingsUpdate', description: 'Only the fields to change. `null` clears nickname or birthday.' });
 
+/**
+ * Wardrobe Save: the whole look, every field required. Only catalog ids
+ * (config/wardrobe-catalog.ts) are accepted, never file names or paths;
+ * anything else, or an extra field, is a 400.
+ */
+export const AppearanceUpdateSchema = z
+  .object(appearanceFields)
+  .strict()
+  .meta({ id: 'AppearanceUpdate', description: 'The whole look. Replaces the saved one.' });
+
 export const PushTokenSchema = z
   .object({
     token: z.string().min(1).max(4096).meta({ description: 'FCM registration token of this device.' }),
@@ -119,6 +131,30 @@ export function createMeRoutes(auth: AuthService | undefined, profile: ProfileSe
       const update = c.req.valid('json');
       return c.json(ok(await profile!.updateCharacter(c.get('auth')!.userId, update)));
     },
+  );
+
+  routes.get(
+    '/character/appearance',
+    me(
+      'Get the companion look',
+      'getAppearance',
+      "The active companion's Wardrobe choices, as ids of the app's bundled artwork. The default look until one is saved.",
+      OkAppearanceSchema,
+    ),
+    async (c) => c.json(ok(await profile!.getAppearance(c.get('auth')!.userId))),
+  );
+
+  routes.put(
+    '/character/appearance',
+    me(
+      'Save the companion look',
+      'updateAppearance',
+      "Replaces the active companion's look (the Wardrobe's Save). Unknown ids are refused. Nothing is written when the look is unchanged.",
+      OkAppearanceSchema,
+      [400, 401],
+    ),
+    validator('json', AppearanceUpdateSchema, validationHook),
+    async (c) => c.json(ok(await profile!.updateAppearance(c.get('auth')!.userId, c.req.valid('json')))),
   );
 
   routes.get(

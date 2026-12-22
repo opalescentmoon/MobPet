@@ -74,31 +74,52 @@ class ChibiLayer {
 
 enum HairColor {
   /// The default, dark grey.
-  natural(''),
-  brown('_brown'),
-  red('_red'),
-  yellow('_yellow');
+  natural('', 'grey', 'Grey', 0xFF666168),
+  brown('_brown', 'brown', 'Brown', 0xFF7F6665),
+  red('_red', 'red', 'Red', 0xFFA36467),
+  yellow('_yellow', 'yellow', 'Yellow', 0xFFE8DCCE);
 
-  const HairColor(this.suffix);
+  const HairColor(this.suffix, this.apiValue, this.label, this.swatch);
+
+  /// Added to the file name of both hair layers.
   final String suffix;
+
+  /// Stored by the backend (`hairColor`).
+  final String apiValue;
+  final String label;
+
+  /// The colour as it looks in the artwork (ARGB), for the colour buttons.
+  final int swatch;
+
+  static HairColor? fromApi(Object? value) => values.where((c) => c.apiValue == value).firstOrNull;
 }
 
 enum IrisColor {
   /// The default, blue.
-  blue(''),
-  green('_green'),
-  yellow('_yellow');
+  blue('', 'blue', 'Blue', 0xFFA5C4F2),
+  green('_green', 'green', 'Green', 0xFF9DD6B1),
+  yellow('_yellow', 'yellow', 'Yellow', 0xFFD6986C);
 
-  const IrisColor(this.suffix);
+  const IrisColor(this.suffix, this.apiValue, this.label, this.swatch);
+
   final String suffix;
+  final String apiValue;
+  final String label;
+  final int swatch;
+
+  static IrisColor? fromApi(Object? value) => values.where((c) => c.apiValue == value).firstOrNull;
 }
 
-/// What the companion wears and looks like. Every choice starts at the
-/// default colour and the first option; the Wardrobe will change these.
+/// What the companion wears and looks like, as chosen in the Wardrobe. Every
+/// choice starts at the default colour and the first option.
+///
+/// The backend stores it as stable ids ([toJson]), never file paths: the
+/// artwork ships with the app.
 @immutable
 class ChibiLook {
   const ChibiLook({
-    this.hairStyle = 1,
+    this.frontHair = 1,
+    this.backHair = 1,
     this.hairColor = HairColor.natural,
     this.eyes = 1,
     this.iris = IrisColor.blue,
@@ -106,16 +127,18 @@ class ChibiLook {
     this.top = 1,
     this.bottom = 1,
     this.accessory = 1,
-  })  : assert(hairStyle >= 1 && hairStyle <= hairStyles),
-        assert(eyes >= 1 && eyes <= eyeShapes),
-        assert(mouth >= 1 && mouth <= mouths),
-        assert(top >= 1 && top <= tops),
-        assert(bottom >= 1 && bottom <= bottoms),
-        assert(accessory >= 0 && accessory <= accessories);
+  }) : assert(frontHair >= 1 && frontHair <= hairStyles),
+       assert(backHair >= 1 && backHair <= hairStyles),
+       assert(eyes >= 1 && eyes <= eyeShapes),
+       assert(mouth >= 1 && mouth <= mouths),
+       assert(top >= 1 && top <= tops),
+       assert(bottom >= 1 && bottom <= bottoms),
+       assert(accessory >= 0 && accessory <= accessories);
 
   /// Default colours, first option of everything.
   static const standard = ChibiLook();
 
+  /// Front and back hair each come in this many styles, freely combined.
   static const hairStyles = 4;
   static const eyeShapes = 2;
   static const mouths = 2;
@@ -123,7 +146,13 @@ class ChibiLook {
   static const bottoms = 2;
   static const accessories = 1;
 
-  final int hairStyle;
+  /// The fringe and sides, drawn in front of the face.
+  final int frontHair;
+
+  /// The hair behind the head.
+  final int backHair;
+
+  /// Colours both hair layers.
   final HairColor hairColor;
   final int eyes;
   final IrisColor iris;
@@ -133,6 +162,69 @@ class ChibiLook {
 
   /// 0 for none.
   final int accessory;
+
+  /// The same look with some choices changed. [accessory] 0 removes it.
+  ChibiLook copyWith({
+    int? frontHair,
+    int? backHair,
+    HairColor? hairColor,
+    int? eyes,
+    IrisColor? iris,
+    int? mouth,
+    int? top,
+    int? bottom,
+    int? accessory,
+  }) => ChibiLook(
+    frontHair: frontHair ?? this.frontHair,
+    backHair: backHair ?? this.backHair,
+    hairColor: hairColor ?? this.hairColor,
+    eyes: eyes ?? this.eyes,
+    iris: iris ?? this.iris,
+    mouth: mouth ?? this.mouth,
+    top: top ?? this.top,
+    bottom: bottom ?? this.bottom,
+    accessory: accessory ?? this.accessory,
+  );
+
+  /// The only accessory so far.
+  static const halo = 'halo';
+
+  /// As the backend stores it (`/api/me/character/appearance`).
+  Map<String, Object?> toJson() => {
+    'frontHair': 'front_hair_$frontHair',
+    'backHair': 'back_hair_$backHair',
+    'hairColor': hairColor.apiValue,
+    'eyes': 'eyes_$eyes',
+    'iris': iris.apiValue,
+    'mouth': 'mouth_$mouth',
+    'top': 'top_${top.toString().padLeft(2, '0')}',
+    'bottom': 'bottom_${bottom.toString().padLeft(2, '0')}',
+    'accessory': accessory == 1 ? halo : null,
+  };
+
+  /// Reads [toJson]. A value this app version doesn't have (added in a later
+  /// release) falls back to the default for that choice.
+  factory ChibiLook.fromJson(Map<String, dynamic> json) {
+    int option(String key, String prefix, int count, int fallback) {
+      final value = json[key];
+      if (value is! String || !value.startsWith(prefix)) return fallback;
+      final n = int.tryParse(value.substring(prefix.length));
+      return n != null && n >= 1 && n <= count ? n : fallback;
+    }
+
+    const d = standard;
+    return ChibiLook(
+      frontHair: option('frontHair', 'front_hair_', hairStyles, d.frontHair),
+      backHair: option('backHair', 'back_hair_', hairStyles, d.backHair),
+      hairColor: HairColor.fromApi(json['hairColor']) ?? d.hairColor,
+      eyes: option('eyes', 'eyes_', eyeShapes, d.eyes),
+      iris: IrisColor.fromApi(json['iris']) ?? d.iris,
+      mouth: option('mouth', 'mouth_', mouths, d.mouth),
+      top: option('top', 'top_', tops, d.top),
+      bottom: option('bottom', 'bottom_', bottoms, d.bottom),
+      accessory: json['accessory'] == halo ? 1 : 0,
+    );
+  }
 
   /// The lowest row of each top: the body's skin is drawn just past it.
   static const _shirtHem = {1: 352.0, 2: 372.0};
@@ -150,7 +242,7 @@ class ChibiLook {
   /// Back to front. The back limbs (`R_`) sit behind the body, the front
   /// limbs (`L_`) in front of it; each limb is followed by its clothing.
   List<ChibiLayer> get layers {
-    final hair = '${_n(hairStyle)}${hairColor.suffix}';
+    final color = hairColor.suffix;
     // Second and later outfits are named "2_body_outfit", ...
     final topDir = '$_root/outfit/tops/top_${top.toString().padLeft(2, '0')}/$_p${top == 1 ? '' : '${top}_'}';
     final bottomDir =
@@ -158,7 +250,7 @@ class ChibiLook {
     const base = '$_root/body/base/$_p';
     final ankles = _trouserHem[bottom];
     return [
-      ChibiLayer('$_root/body/hair/back/${_p}back_hair$hair.png', ChibiPart.head),
+      ChibiLayer('$_root/body/hair/back/${_p}back_hair${_n(backHair)}$color.png', ChibiPart.head),
       const ChibiLayer('${base}R_Arm.png', ChibiPart.armRight),
       ChibiLayer('${topDir}R_arm_outfit.png', ChibiPart.armRight),
       ChibiLayer('${base}BODY.png', ChibiPart.torso, clipBottom: _shirtHem[top]! + 3),
@@ -175,7 +267,7 @@ class ChibiLook {
       ChibiLayer('$_root/body/eyes/${_p}eye$eyes.png', ChibiPart.eyes),
       const ChibiLayer('$_root/body/eyes/${_p}brow.png', ChibiPart.head),
       ChibiLayer('$_root/body/mouth/${_p}mouth${_n(mouth)}.png', ChibiPart.head),
-      ChibiLayer('$_root/body/hair/front/${_p}front_hair$hair.png', ChibiPart.head),
+      ChibiLayer('$_root/body/hair/front/${_p}front_hair${_n(frontHair)}$color.png', ChibiPart.head),
       if (accessory == 1) const ChibiLayer('$_root/accessory/${_p}accessory.png', ChibiPart.halo),
     ];
   }
@@ -183,7 +275,8 @@ class ChibiLook {
   @override
   bool operator ==(Object other) =>
       other is ChibiLook &&
-      other.hairStyle == hairStyle &&
+      other.frontHair == frontHair &&
+      other.backHair == backHair &&
       other.hairColor == hairColor &&
       other.eyes == eyes &&
       other.iris == iris &&
@@ -193,7 +286,10 @@ class ChibiLook {
       other.accessory == accessory;
 
   @override
-  int get hashCode => Object.hash(hairStyle, hairColor, eyes, iris, mouth, top, bottom, accessory);
+  int get hashCode => Object.hash(frontHair, backHair, hairColor, eyes, iris, mouth, top, bottom, accessory);
+
+  @override
+  String toString() => 'ChibiLook(${toJson()})';
 }
 
 /// Fixed points of the artwork, in canvas pixels.
@@ -202,9 +298,10 @@ abstract final class ChibiRig {
 
   /// The part of the canvas the character occupies (halo to shoes, with
   /// room for movement): what gets shown.
-  static const viewLeft = 130.0;
+  /// Wide enough for the widest hairstyle (4: x 128 to 390) as it sways.
+  static const viewLeft = 110.0;
   static const viewTop = 45.0;
-  static const viewWidth = 252.0;
+  static const viewWidth = 296.0;
   static const viewHeight = 410.0;
 
   /// Arms turn at the shoulders.

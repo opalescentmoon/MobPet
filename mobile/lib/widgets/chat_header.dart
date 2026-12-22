@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/chibi.dart';
 import '../theme/app_theme.dart';
+import 'chibi/chibi_face.dart';
 
 /// Fixed pink header with the companion's circular avatar and name.
 ///
@@ -12,6 +14,7 @@ class ChatHeader extends StatelessWidget {
     super.key,
     required this.name,
     this.avatar,
+    this.face,
     this.onBack,
     this.onAvatarTap,
     this.onSettingsTap,
@@ -22,6 +25,10 @@ class ChatHeader extends StatelessWidget {
   /// Profile picture, e.g. `AssetImage('assets/characters/mochi.png')`.
   /// If null or it fails to load, the first letter of [name] is shown.
   final ImageProvider? avatar;
+
+  /// The companion's saved look: its face shows when there is no [avatar]
+  /// (or it can't be loaded), instead of the initial.
+  final ChibiLook? face;
 
   /// Shows a back arrow when set.
   final VoidCallback? onBack;
@@ -66,7 +73,7 @@ class ChatHeader extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Row(
                   children: [
-                    _Avatar(name: name, image: avatar, size: avatarSize),
+                    _Avatar(name: name, image: avatar, face: face, size: avatarSize),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -104,10 +111,11 @@ class ChatHeader extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.image, required this.size});
+  const _Avatar({required this.name, required this.image, required this.face, required this.size});
 
   final String name;
   final ImageProvider? image;
+  final ChibiLook? face;
   final double size;
 
   @override
@@ -127,13 +135,12 @@ class _Avatar extends StatelessWidget {
         foregroundImage: image,
         // Keeps the letter fallback if the image can't be loaded.
         onForegroundImageError: image == null ? null : (_, _) {},
-        child: Text(
-          initial,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: p.accent,
-          ),
-        ),
+        child: face != null
+            ? ChibiFace(look: face!, background: p.userBubble)
+            : Text(
+                initial,
+                style: TextStyle(fontWeight: FontWeight.w600, color: p.accent),
+              ),
       ),
     );
   }

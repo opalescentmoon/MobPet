@@ -1,6 +1,17 @@
 import { resolver } from 'hono-openapi';
 import { z } from 'zod';
 
+import {
+  ACCESSORIES,
+  BOTTOMS,
+  EYE_SHAPES,
+  BACK_HAIRS,
+  FRONT_HAIRS,
+  HAIR_COLORS,
+  IRIS_COLORS,
+  MOUTHS,
+  TOPS,
+} from '../config/wardrobe-catalog.js';
 import { APPEARANCE_VALUES, GENDER_VALUES } from '../services/profile.service.js';
 import { ChatErrorResponseSchema } from './openapi.schemas.js';
 
@@ -47,6 +58,26 @@ export const UserSettingsSchema = z
   })
   .meta({ id: 'UserSettings', description: 'The User Settings page.' });
 
+/**
+ * The companion's look, as stable ids of the app's bundled artwork. Shared by
+ * the Wardrobe's request (strict, in routes/me.routes.ts) and its response.
+ */
+export const appearanceFields = {
+  frontHair: z.enum(FRONT_HAIRS).meta({ description: 'The fringe and sides, in front of the face.' }),
+  backHair: z.enum(BACK_HAIRS).meta({ description: 'The hair behind the head; any front with any back.' }),
+  hairColor: z.enum(HAIR_COLORS).meta({ description: 'Colours both hair layers.' }),
+  eyes: z.enum(EYE_SHAPES).meta({ description: 'Eye shape.' }),
+  iris: z.enum(IRIS_COLORS).meta({ description: 'Eye colour.' }),
+  mouth: z.enum(MOUTHS),
+  top: z.enum(TOPS).meta({ description: 'Body piece and both sleeves.' }),
+  bottom: z.enum(BOTTOMS).meta({ description: 'Both legs.' }),
+  accessory: z.enum(ACCESSORIES).nullable().meta({ description: 'null: none worn.' }),
+};
+
+export const AppearanceSchema = z
+  .object(appearanceFields)
+  .meta({ id: 'Appearance', description: "The active companion's look, chosen in the Wardrobe." });
+
 export const EmailChangedSchema = z
   .object({
     user: PublicUserSchema,
@@ -61,6 +92,7 @@ export const OkSessionSchema = ok(SessionSchema, 'SessionResponse');
 export const OkUserSchema = ok(PublicUserSchema, 'UserResponse');
 export const OkBotProfileSchema = ok(BotProfileSchema, 'BotProfileResponse');
 export const OkUserSettingsSchema = ok(UserSettingsSchema, 'UserSettingsResponse');
+export const OkAppearanceSchema = ok(AppearanceSchema, 'AppearanceResponse');
 export const OkEmailChangedSchema = ok(EmailChangedSchema, 'EmailChangedResponse');
 export const OkNullSchema = ok(z.null(), 'EmptyResponse');
 

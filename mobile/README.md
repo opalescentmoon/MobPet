@@ -90,6 +90,34 @@ layer on one shared canvas, so stacking them in order makes the character.
 - `simulate_error` shows the failed/retry state.
 - `simulate_crisis` shows the crisis card, with a fake example number.
 
+### The Wardrobe
+
+The Wardrobe button opens a sheet over the lower half of the landing page. The three buttons fade
+away and the companion moves up above it: that companion (the same `ChibiFigure`) is the live
+preview.
+
+- **Tabs** (scroll sideways): Front hair, Back hair, Eyes, Mouth, Tops, Bottoms, Accessories. No
+  Brows tab: the artwork has one brow.
+- **Colour row:** hair colours on both hair tabs (one colour for both layers), iris colours on
+  Eyes. Hidden for the other tabs.
+- **Grid:** each option is a picture of the companion wearing it (`ChibiFigure` with a `view`
+  crop). Accessories starts with **Remove**.
+- **Profile picture:** the companion's face, cropped from the saved look (`ChibiFace`), is the
+  default picture on the landing page, Bot Profile and chat header. It's drawn on the device, so
+  nothing is uploaded or stored when a look is saved. An uploaded picture (`avatarUrl`, once
+  uploads exist) always shows instead and is never replaced; the face only shows behind it if
+  the picture can't be loaded.
+- Any front hair goes with any back hair. A top is its body piece and both sleeves, and a bottom is
+  both legs, so clothes can't mismatch.
+- **Draft and saved:** choosing only changes the draft (`WardrobeController`). The round ✓ saves
+  it (`PUT /api/me/character/appearance`) and closes. An unchanged look closes without a request.
+  A failed save stays open with the reason. Swiping down, tapping above the sheet or Back with
+  unsaved changes asks first: **Keep editing** or **Discard**.
+- The saved look loads with the landing page (`GET /api/me/character/appearance`). A companion
+  already on screen (overlay) changes to it after Save. The offline preview keeps it in memory.
+- Adding an option: the artwork (on the shared 512 canvas), its value in `ChibiLook`, the tab in
+  `models/wardrobe.dart`, and its id in `backend/src/config/wardrobe-catalog.ts`.
+
 ## Tests
 
 ```sh
