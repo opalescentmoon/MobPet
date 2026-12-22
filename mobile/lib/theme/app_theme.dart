@@ -34,6 +34,11 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
     required this.avatarPlaceholder,
     required this.onAvatarPlaceholder,
     required this.danger,
+    required this.homeBackground,
+    required this.homeButton,
+    required this.homeIcon,
+    required this.homeAction,
+    required this.onHomeAction,
   });
 
   final Brightness brightness;
@@ -74,6 +79,17 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
   /// Destructive actions (Delete Account).
   final Color danger;
 
+  // Landing page (home).
+  final Color homeBackground;
+
+  /// Round navigation buttons (settings, chat, wardrobe) and their icons.
+  final Color homeButton;
+  final Color homeIcon;
+
+  /// The "Show Mochi" button and its label.
+  final Color homeAction;
+  final Color onHomeAction;
+
   static const light = MobPetPalette(
     brightness: Brightness.light,
     chatBackground: AppColors.chatBackground,
@@ -96,6 +112,11 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
     avatarPlaceholder: AppColors.profileAccent,
     onAvatarPlaceholder: Color(0xFFFFFFFF),
     danger: Color(0xFFB4474C),
+    homeBackground: Color(0xFFF7F7F4),
+    homeButton: AppColors.profileBackground,
+    homeIcon: AppColors.profileAccent,
+    homeAction: AppColors.profileAccent,
+    onHomeAction: Color(0xFFFFFFFF),
   );
 
   static const dark = MobPetPalette(
@@ -120,6 +141,11 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
     avatarPlaceholder: Color(0xFFE9A0AD),
     onAvatarPlaceholder: Color(0xFF292128),
     danger: Color(0xFFF2959A),
+    homeBackground: Color(0xFF292128),
+    homeButton: Color(0xFF493842),
+    homeIcon: Color(0xFFE9A0AD),
+    homeAction: AppColors.profileAccent,
+    onHomeAction: Color(0xFFFFFFFF),
   );
 
   /// The palette of the current theme; the light one when none is set (e.g.
@@ -163,6 +189,11 @@ class MobPetPalette extends ThemeExtension<MobPetPalette> {
       avatarPlaceholder: c(avatarPlaceholder, other.avatarPlaceholder),
       onAvatarPlaceholder: c(onAvatarPlaceholder, other.onAvatarPlaceholder),
       danger: c(danger, other.danger),
+      homeBackground: c(homeBackground, other.homeBackground),
+      homeButton: c(homeButton, other.homeButton),
+      homeIcon: c(homeIcon, other.homeIcon),
+      homeAction: c(homeAction, other.homeAction),
+      onHomeAction: c(onHomeAction, other.onHomeAction),
     );
   }
 }

@@ -88,6 +88,67 @@ describe('GET/PATCH /api/me/character (Bot Profile)', () => {
   });
 });
 
+describe('selected character (landing page, Bot Profile, chat)', () => {
+  it('returns the character the settings select, not simply slot 1', async () => {
+    const t = accountApp();
+    const { token, userId } = await t.signUp();
+    const luna = t.repo.addCharacter(userId, 2, 'Luna');
+    t.repo.settings.get(userId)!.activeCharacterId = luna.id;
+
+    const res = await t.call('GET', '/api/me/character', undefined, token);
+    assert.equal(res.status, 200);
+    assert.equal(res.json.data.id, luna.id);
+    assert.equal(res.json.data.name, 'Luna');
+    assert.equal(res.json.data.avatarUrl, null, 'no picture storage yet');
+
+    // Edits go to the selected character too.
+    await t.call('PATCH', '/api/me/character', { personality: 'Dreamy' }, token);
+    assert.equal(luna.personality, 'Dreamy');
+    const mochi = [...t.repo.characters.values()].find((c) => c.ownerId === userId && c.slot === 1)!;
+    assert.notEqual(mochi.personality, 'Dreamy');
+  });
+
+  it('a deleted or archived selection falls back to the first available character by slot', async () => {
+    const t = accountApp();
+    const { token, userId } = await t.signUp();
+    const mochi = [...t.repo.characters.values()].find((c) => c.ownerId === userId)!;
+    const archived = t.repo.addCharacter(userId, 2, 'Archived', { isArchived: true });
+    const deleted = t.repo.addCharacter(userId, 3, 'Deleted', { deletedAt: new Date() });
+
+    for (const stale of [archived, deleted]) {
+      t.repo.settings.get(userId)!.activeCharacterId = stale.id;
+      const res = await t.call('GET', '/api/me/character', undefined, token);
+      assert.equal(res.status, 200);
+      assert.equal(res.json.data.id, mochi.id, `${stale.name} is not selectable`);
+    }
+  });
+
+  it("never returns another user's character, even if the selection points at it", async () => {
+    const t = accountApp();
+    const a = await t.signUp();
+    const b = await t.signUp();
+    const bCharacter = [...t.repo.characters.values()].find((c) => c.ownerId === b.userId)!;
+    t.repo.settings.get(a.userId)!.activeCharacterId = bCharacter.id;
+
+    const res = await t.call('GET', '/api/me/character', undefined, a.token);
+    assert.equal(res.status, 200);
+    assert.notEqual(res.json.data.id, bCharacter.id);
+    assert.equal([...t.repo.characters.values()].find((c) => c.id === res.json.data.id)!.ownerId, a.userId);
+  });
+
+  it('no available character is a 404; no session is a 401', async () => {
+    const t = accountApp();
+    const { token, userId } = await t.signUp();
+    for (const c of t.repo.characters.values()) if (c.ownerId === userId) c.isArchived = true;
+
+    const res = await t.call('GET', '/api/me/character', undefined, token);
+    assert.equal(res.status, 404);
+    assert.equal(res.json.error.code, 'NOT_FOUND');
+    assert.equal((await t.call('PATCH', '/api/me/character', { name: 'X' }, token)).status, 404);
+    assert.equal((await t.call('GET', '/api/me/character')).status, 401);
+  });
+});
+
 describe('GET/PATCH /api/me/settings (User Settings)', () => {
   it('defaults: no nickname, no birthday, notifications on, system appearance', async () => {
     const t = accountApp();

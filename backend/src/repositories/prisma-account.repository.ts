@@ -217,13 +217,18 @@ export class PrismaAccountRepository implements AccountRepository {
     });
   }
 
+  /**
+   * The selected character: UserSettings.activeCharacterId when it names one
+   * of the user's own live, unarchived characters; otherwise the first such
+   * character by slot (a stale selection never breaks the app); otherwise null.
+   */
   async getActiveCharacter(userId: string): Promise<CharacterRecord | null> {
     const settings = await this.db.orm.public.UserSettings.where({ userId }).select('activeCharacterId').first();
     if (settings?.activeCharacterId) {
-      const active = await this.liveCharacters(userId).where({ id: settings.activeCharacterId }).first();
+      const active = await this.selectableCharacters(userId).where({ id: settings.activeCharacterId }).first();
       if (active) return active as CharacterRecord;
     }
-    const fallback = await this.liveCharacters(userId)
+    const fallback = await this.selectableCharacters(userId)
       .orderBy((c) => c.slot.asc())
       .first();
     return (fallback as CharacterRecord | null) ?? null;
@@ -272,8 +277,9 @@ export class PrismaAccountRepository implements AccountRepository {
     }
   }
 
-  private liveCharacters(userId: string) {
-    return this.db.orm.public.Character.where({ ownerId: userId })
+  /** The user's own characters that can be selected: not deleted, not archived. */
+  private selectableCharacters(userId: string) {
+    return this.db.orm.public.Character.where({ ownerId: userId, isArchived: false })
       .where((c) => c.deletedAt.isNull())
       .select(...CHARACTER_FIELDS);
   }

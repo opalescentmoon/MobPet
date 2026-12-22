@@ -33,7 +33,7 @@ export class MemoryAccountRepository implements AccountRepository {
   users = new Map<string, UserRecord>();
   sessions = new Map<string, StoredSession>();
   settings = new Map<string, SettingsRecord>();
-  characters = new Map<string, CharacterRecord & { slot: number; deletedAt: Date | null }>();
+  characters = new Map<string, CharacterRecord & { slot: number; deletedAt: Date | null; isArchived?: boolean }>();
   promptVersions: { characterId: string; version: number; bio: string; personality: string }[] = [];
   devices = new Map<string, StoredDevice>();
 
@@ -168,8 +168,28 @@ export class MemoryAccountRepository implements AccountRepository {
     }
   }
 
+  /** Test helper: another character for [ownerId] in [slot]. */
+  addCharacter(ownerId: string, slot: number, name: string, extra: { isArchived?: boolean; deletedAt?: Date } = {}) {
+    const character = {
+      id: randomUUID(),
+      ownerId,
+      slot,
+      deletedAt: extra.deletedAt ?? null,
+      isArchived: extra.isArchived ?? false,
+      name,
+      gender: null,
+      bio: '',
+      personality: '',
+      styleRules: [],
+      userNickname: null,
+      additionalPrompt: null,
+    };
+    this.characters.set(character.id, character);
+    return character;
+  }
+
   async getActiveCharacter(userId: string) {
-    const live = [...this.characters.values()].filter((c) => c.ownerId === userId && !c.deletedAt);
+    const live = [...this.characters.values()].filter((c) => c.ownerId === userId && !c.deletedAt && !c.isArchived);
     const activeId = this.settings.get(userId)?.activeCharacterId;
     const found = live.find((c) => c.id === activeId) ?? live.sort((a, b) => a.slot - b.slot)[0];
     return found ? toRecord(found) : null;

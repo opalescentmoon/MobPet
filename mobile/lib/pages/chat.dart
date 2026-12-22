@@ -26,9 +26,14 @@ class ChatPage extends StatefulWidget {
     this.launchPhone = defaultPhoneLauncher,
     this.onOpenBotProfile,
     this.onOpenSettings,
+    this.controller,
   });
 
   final Character character;
+
+  /// The conversation, when it should outlive this page (opened from the
+  /// landing page and back). When null the page owns its own.
+  final ChatController? controller;
 
   /// Tapping the companion's avatar opens the Bot Profile page.
   final VoidCallback? onOpenBotProfile;
@@ -44,11 +49,19 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  late final ChatController _controller = ChatController(
-    character: widget.character,
-    chatService: widget.chatService ?? MockChatService(),
-    messageFilter: widget.messageFilter ?? const InputValidationFilter(),
-  );
+  late final bool _ownsController = widget.controller == null;
+  late final ChatController _controller = widget.controller ??
+      ChatController(
+        character: widget.character,
+        chatService: widget.chatService ?? MockChatService(),
+        messageFilter: widget.messageFilter ?? const InputValidationFilter(),
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.character = widget.character;
+  }
 
   @override
   void didUpdateWidget(ChatPage oldWidget) {
@@ -59,7 +72,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    if (_ownsController) _controller.dispose();
     super.dispose();
   }
 
@@ -71,8 +84,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    final character = widget.character;
-    final avatarAsset = character.avatarAsset;
+    final avatarAsset = widget.character.avatarAsset;
     final canPop = Navigator.of(context).canPop();
     final p = MobPetPalette.of(context);
 
@@ -86,7 +98,9 @@ class _ChatPageState extends State<ChatPage> {
           builder: (context, _) => Column(
             children: [
               ChatHeader(
-                name: character.name,
+                // From the controller: follows Bot Profile edits made while
+                // this page is open.
+                name: _controller.character.name,
                 avatar: avatarAsset == null ? null : AssetImage(avatarAsset),
                 onBack: canPop ? () => Navigator.of(context).maybePop() : null,
                 onAvatarTap: widget.onOpenBotProfile,

@@ -1,8 +1,8 @@
 # MobPet mobile
 
-Flutter app for the chibi AI companion: the chat (first screen), the Bot Profile
-(tap the companion's avatar or name), User Settings (the person icon at the top right),
-and sign-in.
+Flutter app for the chibi AI companion. After sign-in the **landing page** opens: the companion
+in the middle, its picture top left (Bot Profile), Settings / Chat / Wardrobe top right, and
+**Show Mochi** at the bottom, which puts the companion on screen over other apps (Android).
 
 ## Run
 
@@ -46,6 +46,25 @@ flutter run --dart-define=CHAT_API_BASE_URL=http://10.0.2.2:3000 \
 
 Without these defines push stays off and everything else still works. The **service account**
 that sends messages goes in the backend's env (`FCM_SERVICE_ACCOUNT_FILE`), never in the app.
+
+### Mobile pet overlay (Android)
+
+"Show Mochi" starts `PetOverlayService` (`android/app/src/main/kotlin/com/mobpet/mobile/overlay/`):
+a foreground service that adds a small window above other apps. The Flutter side talks to it over
+the `mobpet/pet_overlay` MethodChannel (`lib/services/pet_overlay_platform.dart`,
+`lib/controllers/pet_overlay_controller.dart`).
+
+- **Permission:** "Display over other apps" (`SYSTEM_ALERT_WINDOW`). The app explains it and opens
+  the system screen; once allowed and back in the app, the companion appears.
+  To skip the screen on an emulator: `adb shell appops set com.mobpet.mobile SYSTEM_ALERT_WINDOW allow`.
+- **While shown:** an ongoing notification ("Mochi is on your screen", with **Hide**). The
+  companion wanders a little, can be dragged, a tap opens MobPet, and its × hides it. The button
+  on the landing page turns into **Hide Mochi**. Starting twice never makes a second window.
+- **Placeholder:** a rose oval until the chibi artwork exists (`PetOverlayView.kt`); the movement
+  is a simple wander, not a walking animation.
+- **Not on iOS:** iOS does not allow drawing over other apps; the button says so there.
+- **Play Store note:** the service uses the `specialUse` foreground service type (Android 14+),
+  which needs a short justification when publishing on Google Play.
 
 **Mock triggers** (only with the mock service):
 - `simulate_error` shows the failed/retry state.

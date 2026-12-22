@@ -23,8 +23,12 @@ class FakeProfileService implements ProfileService {
   ApiException? failNextUpdate;
   ApiException? failLoad;
 
+  /// When set, getBotProfile waits for it (to observe the loading state).
+  Future<void>? botGate;
+
   @override
   Future<BotProfile> getBotProfile() async {
+    if (botGate != null) await botGate;
     if (failLoad != null) throw failLoad!;
     return bot;
   }

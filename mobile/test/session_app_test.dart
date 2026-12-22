@@ -8,6 +8,8 @@ import 'package:mobile/main.dart';
 import 'package:mobile/models/appearance.dart';
 import 'package:mobile/models/user_settings.dart';
 import 'package:mobile/pages/bot_profile.dart';
+import 'package:mobile/pages/chat.dart';
+import 'package:mobile/pages/home.dart';
 import 'package:mobile/pages/sign_in.dart';
 import 'package:mobile/pages/user_settings.dart';
 import 'package:mobile/services/api_chat_service.dart';
@@ -17,6 +19,7 @@ import 'package:mobile/services/push_notification_service.dart';
 import 'package:mobile/services/validators.dart';
 
 import 'support/fakes.dart';
+import 'support/overlay_fakes.dart';
 import 'support/profile_fakes.dart';
 
 class FakePush implements PushNotificationService {
@@ -262,14 +265,15 @@ void main() {
       return c;
     }
 
-    testWidgets('offline preview: chat first, avatar opens Bot Profile, the icon opens User Settings',
+    testWidgets('offline preview: landing page first; avatar opens Bot Profile, then chat and settings follow the name',
         (tester) async {
       final a = (await tester.runAsync(appearance))!;
-      await tester.pumpWidget(MobPetApp(appearance: a, chatServiceFactory: () => ScriptedChatService((_) => throw 0)));
+      await tester.pumpWidget(MobPetApp(appearance: a, chatServiceFactory: () => ScriptedChatService((_) => throw 0), petOverlay: FakePetOverlay()));
       await tester.pumpAndSettle();
-      expect(find.text('Mochi'), findsOneWidget, reason: 'chat is the first screen');
+      expect(find.byType(HomePage), findsOneWidget, reason: 'the landing page is the first screen');
+      expect(find.text('Show Mochi'), findsOneWidget);
 
-      await tester.tap(find.text('Mochi'));
+      await tester.tap(find.byKey(const ValueKey('home-avatar')));
       await tester.pumpAndSettle();
       expect(find.byType(BotProfilePage), findsOneWidget);
 
@@ -279,7 +283,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(find.text('Kiki'), findsOneWidget, reason: 'the chat header follows the saved name');
+      expect(find.text('Show Kiki'), findsOneWidget, reason: 'the landing page follows the saved name');
+
+      await tester.tap(find.byKey(const ValueKey('home-chat')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatPage), findsOneWidget);
+      expect(find.text('Kiki'), findsOneWidget, reason: 'the chat header uses the saved name');
 
       await tester.tap(find.byKey(const ValueKey('chat-header-settings')));
       await tester.pumpAndSettle();
@@ -296,13 +305,13 @@ void main() {
       }
 
       final first = (await tester.runAsync(load))!;
-      await tester.pumpWidget(MobPetApp(appearance: first, chatServiceFactory: () => ScriptedChatService((_) => throw 0)));
+      await tester.pumpWidget(MobPetApp(appearance: first, chatServiceFactory: () => ScriptedChatService((_) => throw 0), petOverlay: FakePetOverlay()));
       await tester.pumpAndSettle();
       Brightness brightness() => Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
       expect(brightness(), Brightness.light);
 
       Future<void> openSettings() async {
-        await tester.tap(find.byKey(const ValueKey('chat-header-settings')));
+        await tester.tap(find.byKey(const ValueKey('home-settings')));
         await tester.pumpAndSettle();
       }
 
@@ -329,7 +338,7 @@ void main() {
       final restarted = (await tester.runAsync(load))!;
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-          MobPetApp(appearance: restarted, chatServiceFactory: () => ScriptedChatService((_) => throw 0)));
+          MobPetApp(appearance: restarted, chatServiceFactory: () => ScriptedChatService((_) => throw 0), petOverlay: FakePetOverlay()));
       await tester.pumpAndSettle();
       expect(restarted.preference, AppearancePreference.dark);
       expect(brightness(), Brightness.dark);
@@ -351,7 +360,7 @@ void main() {
       await tester.pumpWidget(MobPetApp(
         appearance: a,
         online: OnlineServices(session: session, profile: FakeProfileService(), push: FakePush()),
-        chatServiceFactory: () => ScriptedChatService((_) => throw 0),
+        chatServiceFactory: () => ScriptedChatService((_) => throw 0), petOverlay: FakePetOverlay(),
       ));
       await tester.pumpAndSettle();
       expect(find.byType(SignInPage), findsOneWidget);
@@ -361,9 +370,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('auth-submit')));
       await tester.pumpAndSettle();
       expect(find.byType(SignInPage), findsNothing);
-      expect(find.text('Mochi'), findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget, reason: 'signed in lands on the landing page');
+      expect(find.text('Show Mochi'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('chat-header-settings')));
+      await tester.tap(find.byKey(const ValueKey('home-settings')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byKey(const ValueKey('sign-out')), 200,
           scrollable: find.byType(Scrollable).first);

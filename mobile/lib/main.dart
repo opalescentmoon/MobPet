@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'controllers/appearance_controller.dart';
+import 'controllers/chat_controller.dart';
+import 'controllers/pet_overlay_controller.dart';
 import 'controllers/push_coordinator.dart';
 import 'controllers/session_controller.dart';
 import 'models/bot_profile.dart';
@@ -11,6 +13,7 @@ import 'models/character.dart';
 import 'models/user_settings.dart';
 import 'pages/bot_profile.dart';
 import 'pages/chat.dart';
+import 'pages/home.dart';
 import 'pages/sign_in.dart';
 import 'pages/user_settings.dart';
 import 'services/api_chat_service.dart';
@@ -19,7 +22,9 @@ import 'services/auth_service.dart';
 import 'services/chat_log.dart';
 import 'services/chat_service.dart';
 import 'services/local_store.dart';
+import 'services/message_filter.dart';
 import 'services/mock_chat_service.dart';
+import 'services/pet_overlay_platform.dart';
 import 'services/profile_service.dart';
 import 'services/push_notification_service.dart';
 import 'services/retrying_chat_service.dart';
@@ -86,7 +91,13 @@ class OnlineServices {
 }
 
 class MobPetApp extends StatefulWidget {
-  const MobPetApp({super.key, required this.appearance, this.online, this.chatServiceFactory});
+  const MobPetApp({
+    super.key,
+    required this.appearance,
+    this.online,
+    this.chatServiceFactory,
+    this.petOverlay,
+  });
 
   final AppearanceController appearance;
 
@@ -96,6 +107,10 @@ class MobPetApp extends StatefulWidget {
   /// Overrides the chat service (tests).
   final ChatService Function()? chatServiceFactory;
 
+  /// Overrides the device overlay (tests). Defaults to Android's, or
+  /// "unsupported" elsewhere.
+  final PetOverlayPlatform? petOverlay;
+
   @override
   State<MobPetApp> createState() => _MobPetAppState();
 }
@@ -103,6 +118,15 @@ class MobPetApp extends StatefulWidget {
 class _MobPetAppState extends State<MobPetApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   SessionStatus? _lastStatus;
+  late final PetOverlayPlatform _petOverlay = widget.petOverlay ?? AndroidPetOverlay.forCurrentPlatform();
+
+  /// Bumped when a push notification is tapped: the home screen opens chat.
+  final _chatRequests = ValueNotifier<int>(0);
+
+  void _openChatFromNotification() {
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    _chatRequests.value++;
+  }
 
   // Created once, not in build(): the app rebuilds on every theme change,
   // and a fresh service there would hand the chat screen a reset copy of the
@@ -167,6 +191,8 @@ class _MobPetAppState extends State<MobPetApp> {
         profile: _offlineProfile,
         appearance: widget.appearance,
         chatService: _offlineChat,
+        petOverlay: _petOverlay,
+        chatRequests: _chatRequests,
       );
     }
     return ListenableBuilder(
@@ -189,7 +215,7 @@ class _MobPetAppState extends State<MobPetApp> {
         push: PushCoordinator(
           push: online.push,
           auth: online.session.auth,
-          openChat: () => _navigatorKey.currentState?.popUntil((route) => route.isFirst),
+          openChat: _openChatFromNotification,
         ),
       );
     }
@@ -201,6 +227,8 @@ class _MobPetAppState extends State<MobPetApp> {
       session: online.session,
       push: current.push,
       chatService: current.chat,
+      petOverlay: _petOverlay,
+      chatRequests: _chatRequests,
     );
   }
 
@@ -237,23 +265,33 @@ class _Splash extends StatelessWidget {
   }
 }
 
-/// The signed-in app (or the offline preview): the chat, with the Bot
-/// Profile behind the avatar and User Settings behind the settings icon.
+/// The signed-in app (or the offline preview). Its first screen is the
+/// landing page ([HomePage]); chat, Bot Profile, User Settings and the
+/// wardrobe open from there.
+///
+/// Holds what must outlive those pages: the selected companion, the
+/// conversation (so leaving chat and coming back keeps it) and the overlay.
 class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
     required this.profile,
     required this.appearance,
     required this.chatService,
+    required this.petOverlay,
     this.session,
     this.push,
+    this.chatRequests,
   });
 
   final ProfileService profile;
   final AppearanceController appearance;
   final ChatService chatService;
+  final PetOverlayPlatform petOverlay;
   final SessionController? session;
   final PushCoordinator? push;
+
+  /// Changes when chat should be opened (a tapped notification).
+  final ValueListenable<int>? chatRequests;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -261,13 +299,26 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   BotProfile? _bot;
+  bool _botLoading = true;
+  String? _botError;
   UserSettings? _settings;
+
+  late final ChatController _chat = ChatController(
+    character: _character,
+    chatService: widget.chatService,
+    messageFilter: const InputValidationFilter(),
+  );
+  late final PetOverlayController _overlay = PetOverlayController(widget.petOverlay);
 
   @override
   void initState() {
     super.initState();
     final push = widget.push;
     if (push != null) widget.session?.addBeforeSignOut(push.deactivate);
+    // The pet belongs to this account's companion: put it away on sign-out.
+    widget.session?.addBeforeSignOut(_overlay.hide);
+    widget.chatRequests?.addListener(_openChatRequested);
+    unawaited(_overlay.attach());
     unawaited(_loadProfile());
     unawaited(_loadSettings());
   }
@@ -276,17 +327,32 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     final push = widget.push;
     if (push != null) widget.session?.removeBeforeSignOut(push.deactivate);
+    widget.session?.removeBeforeSignOut(_overlay.hide);
+    widget.chatRequests?.removeListener(_openChatRequested);
+    _overlay.dispose();
+    _chat.dispose();
     super.dispose();
   }
 
   Future<void> _loadProfile() async {
+    setState(() {
+      _botLoading = true;
+      _botError = null;
+    });
     try {
       final bot = await widget.profile.getBotProfile();
-      if (mounted) setState(() => _bot = bot);
+      if (mounted) _setBot(bot);
     } on ApiException catch (e) {
-      // The chat still works; the header shows the default until it loads.
       chatLog('profile_load_failed', {'code': e.code});
+      if (mounted) setState(() => _botError = "Couldn't load your companion. ${e.message}");
+    } finally {
+      if (mounted) setState(() => _botLoading = false);
     }
+  }
+
+  void _setBot(BotProfile bot) {
+    setState(() => _bot = bot);
+    _chat.character = _character;
   }
 
   Future<void> _loadSettings() async {
@@ -294,6 +360,7 @@ class _HomeShellState extends State<HomeShell> {
       final settings = await widget.profile.getSettings();
       if (!mounted) return;
       setState(() => _settings = settings);
+      _chat.character = _character;
       await widget.appearance.set(settings.appearance);
       await widget.push?.activate(notificationsEnabled: settings.notificationsEnabled);
     } on ApiException catch (e) {
@@ -318,11 +385,12 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  /// The name to show. Signed in, nothing is shown until the saved profile
+  /// arrives (it may not be Mochi); the offline preview has its default.
+  String? get _name => _bot?.name ?? (widget.session == null || _botError != null ? demoCharacter.name : null);
+
   Future<void> _openBotProfile() => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => BotProfilePage(
-          service: widget.profile,
-          onSaved: (bot) => setState(() => _bot = bot),
-        ),
+        builder: (_) => BotProfilePage(service: widget.profile, onSaved: _setBot),
       ));
 
   Future<void> _openSettings() => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -333,15 +401,38 @@ class _HomeShellState extends State<HomeShell> {
           session: widget.session,
           push: widget.push,
           companionName: _character.name,
-          onChanged: (s) => setState(() => _settings = s),
+          onChanged: (s) {
+            setState(() => _settings = s);
+            _chat.character = _character;
+          },
         ),
       ));
 
+  Future<void> _openChat() => Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'chat'),
+        builder: (_) => ChatPage(
+          character: _character,
+          controller: _chat,
+          chatService: widget.chatService,
+          onOpenBotProfile: _openBotProfile,
+          onOpenSettings: _openSettings,
+        ),
+      ));
+
+  void _openChatRequested() {
+    if (mounted) unawaited(_openChat());
+  }
+
   @override
-  Widget build(BuildContext context) => ChatPage(
-        character: _character,
-        chatService: widget.chatService,
+  Widget build(BuildContext context) => HomePage(
+        name: _name,
+        avatarUrl: _bot?.avatarUrl,
+        loading: _botLoading && _bot == null,
+        loadError: _bot == null ? _botError : null,
+        onRetry: _loadProfile,
+        overlay: _overlay,
         onOpenBotProfile: _openBotProfile,
         onOpenSettings: _openSettings,
+        onOpenChat: _openChat,
       );
 }

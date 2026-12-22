@@ -86,6 +86,28 @@ describe('PrismaAccountRepository', { skip }, () => {
     assert.deepEqual(versions.rows.map((r) => [r.version, r.p]), [[1, DEFAULT_CHARACTER.personality], [2, 'Shy.']]);
   });
 
+  it('getActiveCharacter follows the selection, and skips archived or deleted characters', async () => {
+    const user = await newAccount();
+    const mochi = (await repo.getActiveCharacter(user.id))!;
+    const insert = async (slot: number, name: string) =>
+      (await pool.query('INSERT INTO "Character" ("ownerId", name, slot) VALUES ($1, $2, $3) RETURNING id', [user.id, name, slot]))
+        .rows[0].id as string;
+    const luna = await insert(2, 'Luna');
+    const select = (id: string) =>
+      pool.query('UPDATE "UserSettings" SET "activeCharacterId" = $1 WHERE "userId" = $2', [id, user.id]);
+
+    await select(luna);
+    assert.equal((await repo.getActiveCharacter(user.id))?.name, 'Luna');
+
+    await pool.query('UPDATE "Character" SET "isArchived" = true WHERE id = $1', [luna]);
+    assert.equal((await repo.getActiveCharacter(user.id))?.id, mochi.id, 'archived selection falls back to slot 1');
+
+    const pudding = await insert(3, 'Pudding');
+    await select(pudding);
+    await pool.query('UPDATE "Character" SET "deletedAt" = now() WHERE id = $1', [pudding]);
+    assert.equal((await repo.getActiveCharacter(user.id))?.id, mochi.id, 'deleted selection falls back to slot 1');
+  });
+
   it('the database itself refuses bio > 800 and personality > 500', async () => {
     const user = await newAccount();
     const c = (await repo.getActiveCharacter(user.id))!;
