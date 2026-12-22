@@ -57,11 +57,31 @@ the `mobpet/pet_overlay` MethodChannel (`lib/services/pet_overlay_platform.dart`
 - **Permission:** "Display over other apps" (`SYSTEM_ALERT_WINDOW`). The app explains it and opens
   the system screen; once allowed and back in the app, the companion appears.
   To skip the screen on an emulator: `adb shell appops set com.mobpet.mobile SYSTEM_ALERT_WINDOW allow`.
-- **While shown:** an ongoing notification ("Mochi is on your screen", with **Hide**). The
-  companion wanders a little, can be dragged, a tap opens MobPet, and its × hides it. The button
-  on the landing page turns into **Hide Mochi**. Starting twice never makes a second window.
-- **Placeholder:** a rose oval until the chibi artwork exists (`PetOverlayView.kt`); the movement
-  is a simple wander, not a walking animation.
+- **While shown:** an ongoing notification ("Mochi is on your screen", with **Hide**). Only the
+  chibi is on screen. It walks to a nearby spot, rests (idle), walks again. The button on the
+  landing page turns into **Hide Mochi**. Starting twice never makes a second window.
+  - **Tap once:** it stops, stands idle and shows a small ×; tap the × to hide it. After 3 s the ×
+    goes away and it roams again.
+  - **Double-tap:** opens MobPet.
+  - **Drag:** it stands still while carried, facing the way it's dragged.
+
+### The chibi
+
+The companion is drawn from the layered artwork in `assets/characters/`: every PNG is a 512×512
+layer on one shared canvas, so stacking them in order makes the character.
+
+- `lib/models/chibi.dart`: `ChibiLook` (hair style and colour, eyes, iris, mouth, top, bottom,
+  accessory; the default colours and first options for now) turns into the list of layers;
+  `ChibiPose` is the idle (breathing, swaying, blinking, floating halo) and walking (front leg
+  steps first, crossing in front, then the back leg) movement. Back limbs (`R_`) are behind the
+  body, front limbs (`L_`) in front. Skin that clothes cover is cut off (the body below the shirt
+  hem, the legs above the trouser hem) so it never shows when the legs split; new tops and
+  bottoms need their hem rows added in `ChibiLook`.
+- `lib/widgets/chibi/chibi_figure.dart`: draws and animates it in the app (landing page).
+- `android/.../overlay/ChibiSprite.kt`: draws it in the overlay, from the same files and the
+  layer list Flutter sends. Its rig and poses repeat the Dart ones: change both together.
+- New artwork: keep the 512×512 canvas and the file naming, and add any new folder to
+  `pubspec.yaml` (Flutter does not include subfolders).
 - **Not on iOS:** iOS does not allow drawing over other apps; the button says so there.
 - **Play Store note:** the service uses the `specialUse` foreground service type (Android 14+),
   which needs a short justification when publishing on Google Play.

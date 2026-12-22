@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../models/chibi.dart';
 import '../services/chat_log.dart';
 import '../services/pet_overlay_platform.dart';
 
@@ -38,6 +39,10 @@ class PetOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   final PetOverlayPlatform _platform;
   final Duration startTimeout;
+
+  /// What the companion looks like on screen: sent with every start, so
+  /// showing it again after a Wardrobe change updates the overlay.
+  ChibiLook look = ChibiLook.standard;
   StreamSubscription<({OverlayNativeState state, String? message})>? _sub;
   Completer<bool>? _starting;
   String? _pendingName;
@@ -117,7 +122,7 @@ class PetOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     final confirmation = _starting = Completer<bool>();
     try {
       // Idempotent on the native side: a running overlay just updates.
-      await _platform.start(name: name);
+      await _platform.start(name: name, sprite: look.layers);
       final ok = await confirmation.future.timeout(startTimeout, onTimeout: () => false);
       if (ok) return _set(PetOverlayStatus.active);
       if (await _platform.isRunning()) return _set(PetOverlayStatus.active);

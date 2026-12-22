@@ -177,7 +177,7 @@ class _PetAction extends StatelessWidget {
     if (!context.mounted) return;
     switch (status) {
       case PetOverlayStatus.active:
-        _snack(context, '$name is on your screen. Tap $name to come back here, or tap × to hide.');
+        _snack(context, '$name is on your screen. Double-tap $name to come back here, or tap once to show × and hide $name.');
       case PetOverlayStatus.permissionRequired:
         await _explainPermission(context, name);
       case PetOverlayStatus.unsupported:

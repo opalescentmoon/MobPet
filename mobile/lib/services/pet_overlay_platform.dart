@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../models/chibi.dart';
+
 /// What the native side reports about the overlay window.
 enum OverlayNativeState { active, inactive, failed }
 
@@ -22,10 +24,11 @@ abstract interface class PetOverlayPlatform {
   /// True only while the overlay window is on screen.
   Future<bool> isRunning();
 
-  /// Asks the service to show [name]. Returns once the request was accepted;
-  /// the window being on screen is confirmed later through [states].
+  /// Asks the service to show [name], drawn from the [sprite] layers (back to
+  /// front). Returns once the request was accepted; the window being on
+  /// screen is confirmed later through [states].
   /// Throws [PetOverlayException] when it cannot even be requested.
-  Future<void> start({required String name});
+  Future<void> start({required String name, required List<ChibiLayer> sprite});
 
   Future<void> stop();
 
@@ -54,7 +57,7 @@ class UnsupportedPetOverlay implements PetOverlayPlatform {
   @override
   Future<bool> isRunning() async => false;
   @override
-  Future<void> start({required String name}) async =>
+  Future<void> start({required String name, required List<ChibiLayer> sprite}) async =>
       throw const PetOverlayException('UNSUPPORTED', 'Not available on this device.');
   @override
   Future<void> stop() async {}
@@ -97,9 +100,12 @@ class AndroidPetOverlay implements PetOverlayPlatform {
   Future<bool> isRunning() async => await _channel.invokeMethod<bool>('isRunning') ?? false;
 
   @override
-  Future<void> start({required String name}) async {
+  Future<void> start({required String name, required List<ChibiLayer> sprite}) async {
     try {
-      await _channel.invokeMethod<void>('start', {'name': name});
+      await _channel.invokeMethod<void>('start', {
+        'name': name,
+        'sprite': [for (final layer in sprite) layer.toJson()],
+      });
     } on PlatformException catch (e) {
       throw PetOverlayException(e.code, e.message ?? 'Could not start.');
     }

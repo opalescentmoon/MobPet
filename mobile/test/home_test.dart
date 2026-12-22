@@ -82,7 +82,7 @@ void main() {
       final avatar = find.byKey(const ValueKey('home-avatar'));
       expect(tester.getSize(avatar), const Size(54, 54));
       expect(tester.widget<Material>(avatar).color, const Color(0xFFD17E7E), reason: 'no picture yet: solid circle');
-      expect(find.byKey(const ValueKey('chibi-placeholder')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chibi-figure')), findsOneWidget);
       for (final label in ['Settings', 'Chat', 'Wardrobe']) {
         expect(find.byTooltip(label), findsOneWidget);
       }
@@ -99,7 +99,7 @@ void main() {
       expect(chat.top, greaterThan(settings.bottom));
       expect(wardrobe.top, greaterThan(chat.bottom));
       expect(chat.left, settings.left);
-      final chibi = tester.getRect(find.byKey(const ValueKey('chibi-placeholder')));
+      final chibi = tester.getRect(find.byKey(const ValueKey('chibi-figure')));
       expect(chibi.center.dx, closeTo(screen.width / 2, 1));
       expect(chibi.center.dy, closeTo(screen.height / 2, screen.height * 0.08));
       final button = tester.getRect(action);

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../models/chibi.dart';
 import '../../theme/app_theme.dart';
+import '../chibi/chibi_figure.dart';
 
 abstract final class HomeMetrics {
   static const double avatarSize = 54;
@@ -85,42 +87,29 @@ class HomeNavButton extends StatelessWidget {
   }
 }
 
-/// Where the companion stands on the landing page.
-///
-/// For now a plain placeholder shape: there is no chibi artwork yet. It takes
-/// the companion's [name] so the real sprite (its saved appearance, idle /
-/// walk / interaction animations) can replace [_Placeholder] here without
-/// changing the page.
+/// Where the companion stands on the landing page: the chibi built from its
+/// layered artwork, breathing, blinking and its halo floating.
 class ChibiDisplay extends StatelessWidget {
-  const ChibiDisplay({super.key, required this.name, this.loading = false});
+  const ChibiDisplay({super.key, required this.name, this.loading = false, this.look = ChibiLook.standard});
 
   final String? name;
 
   /// The companion has not loaded yet: shown faded.
   final bool loading;
 
+  /// What it wears. Every companion uses the default look until the
+  /// Wardrobe exists.
+  final ChibiLook look;
+
   @override
   Widget build(BuildContext context) => Semantics(
         image: true,
-        label: name == null ? 'Your companion' : '$name (character art coming soon)',
+        label: name ?? 'Your companion',
         child: AnimatedOpacity(
           opacity: loading ? 0.35 : 1,
           duration: const Duration(milliseconds: 250),
-          child: const _Placeholder(key: ValueKey('chibi-placeholder')),
+          child: ChibiFigure(key: const ValueKey('chibi-figure'), look: look),
         ),
-      );
-}
-
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({super.key});
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: ShapeDecoration(
-          color: MobPetPalette.of(context).avatarPlaceholder,
-          shape: const OvalBorder(),
-        ),
-        child: const SizedBox.expand(),
       );
 }
 

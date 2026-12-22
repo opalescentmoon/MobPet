@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mobile/models/chibi.dart';
 import 'package:mobile/services/pet_overlay_platform.dart';
 
 /// Scriptable stand-in for the Android overlay service.
@@ -14,6 +15,9 @@ class FakePetOverlay implements PetOverlayPlatform {
   OverlayNativeState? reply = OverlayNativeState.active;
   String? failMessage;
   final starts = <String>[];
+
+  /// The sprite layers sent with the last start.
+  List<ChibiLayer>? sprite;
   int stops = 0;
   int settingsOpened = 0;
   final _states = StreamController<({OverlayNativeState state, String? message})>.broadcast();
@@ -34,9 +38,10 @@ class FakePetOverlay implements PetOverlayPlatform {
   Future<bool> isRunning() async => running;
 
   @override
-  Future<void> start({required String name}) async {
+  Future<void> start({required String name, required List<ChibiLayer> sprite}) async {
     if (!permission) throw const PetOverlayException('PERMISSION_REQUIRED', 'no');
     starts.add(name);
+    this.sprite = sprite;
     final r = reply;
     if (r == null) return;
     scheduleMicrotask(() {

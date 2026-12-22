@@ -31,9 +31,16 @@ class MainActivity : FlutterActivity() {
                     if (!PetOverlayService.canDrawOverlays(this)) {
                         result.error("PERMISSION_REQUIRED", "Display over other apps is not allowed.", null)
                     } else {
+                        // [{asset, part, clipTop?, clipBottom?}, ...] back to front, from ChibiLook.layers.
+                        val sprite = call.argument<List<Map<String, Any?>>>("sprite").orEmpty()
+                        fun clip(layer: Map<String, Any?>, key: String) = (layer[key] as? Number)?.toFloat() ?: Float.NaN
                         val intent = Intent(this, PetOverlayService::class.java)
                             .setAction(PetOverlayService.ACTION_START)
                             .putExtra(PetOverlayService.EXTRA_NAME, call.argument<String>("name"))
+                            .putStringArrayListExtra(PetOverlayService.EXTRA_SPRITE_ASSETS, ArrayList(sprite.map { it["asset"] as? String ?: "" }))
+                            .putStringArrayListExtra(PetOverlayService.EXTRA_SPRITE_PARTS, ArrayList(sprite.map { it["part"] as? String ?: "" }))
+                            .putExtra(PetOverlayService.EXTRA_SPRITE_CLIP_TOPS, sprite.map { clip(it, "clipTop") }.toFloatArray())
+                            .putExtra(PetOverlayService.EXTRA_SPRITE_CLIP_BOTTOMS, sprite.map { clip(it, "clipBottom") }.toFloatArray())
                         try {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
                             // "active" arrives later through onStateChanged.
