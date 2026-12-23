@@ -91,6 +91,22 @@ export class UniqueViolationError extends Error {
   }
 }
 
+/** One stored chat message, as the app shows it again. */
+export interface StoredChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: Date;
+}
+
+/** A user message and the companion's reply to it, stored together. */
+export interface ChatExchange {
+  userMessage: string;
+  reply: string;
+  /** Classification categories of the user message (never the prompt). */
+  safetyCategories: string[];
+}
+
 export interface AccountRepository {
   // --- Accounts ------------------------------------------------------------
   /**
@@ -156,6 +172,16 @@ export interface AccountRepository {
    * a live character of `userId`.
    */
   saveEquippedItems(userId: string, characterId: string, items: WornItem[]): Promise<boolean>;
+
+  // --- Chat history -------------------------------------------------------
+  /**
+   * Stores a user message and its reply in the character's conversation
+   * (created on first use), in one transaction. False when the character is
+   * not the user's own live one.
+   */
+  appendChatExchange(userId: string, characterId: string, exchange: ChatExchange, now: Date): Promise<boolean>;
+  /** The latest [limit] messages with the character, oldest first. */
+  listChatMessages(userId: string, characterId: string, limit: number): Promise<StoredChatMessage[]>;
 
   // --- Activity and push --------------------------------------------------
   /** A user chat message arrived: the quiet period restarts. */

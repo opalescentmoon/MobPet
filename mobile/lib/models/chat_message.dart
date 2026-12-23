@@ -37,6 +37,21 @@ class ChatMessage {
   /// Set for [ChatRole.support] messages.
   final CrisisResources? crisisResources;
 
+  /// A message of `GET /api/me/character/messages`. Null for anything this
+  /// app version can't show.
+  static ChatMessage? fromHistoryJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final content = json['content'];
+    final at = DateTime.tryParse('${json['createdAt']}');
+    final role = switch (json['role']) {
+      'user' => ChatRole.user,
+      'assistant' => ChatRole.assistant,
+      _ => null,
+    };
+    if (id is! String || content is! String || at == null || role == null) return null;
+    return ChatMessage(id: 'saved_$id', role: role, text: content, timestamp: at.toLocal());
+  }
+
   bool get isUser => role == ChatRole.user;
   bool get isAssistant => role == ChatRole.assistant;
   bool get isNotice => role == ChatRole.notice;

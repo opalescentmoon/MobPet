@@ -14,6 +14,7 @@ import type {
   CharacterRecord,
   ProfileSettingsPatch,
   PushPlatform,
+  ChatExchange,
 } from '../repositories/account.repository.js';
 import type { CharacterProfile } from '../types/character.types.js';
 
@@ -80,6 +81,15 @@ const toTheme = (value: AppearanceValue): AppearanceTheme => value.toUpperCase()
 const fromTheme = (theme: AppearanceTheme): AppearanceValue => theme.toLowerCase() as AppearanceValue;
 
 const notFound = () => new ApiError(404, 'NOT_FOUND', 'No companion was found for this account.');
+
+/** One message of the chat history, as the API returns it. */
+export interface ChatHistoryMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  /** ISO 8601. */
+  createdAt: string;
+}
 
 export class ProfileService {
   constructor(
@@ -174,6 +184,27 @@ export class ProfileService {
       ...(nickname ? { userNickname: nickname } : {}),
       ...(character.additionalPrompt ? { additionalInstructions: character.additionalPrompt } : {}),
     };
+  }
+
+  /** Messages the chat history endpoint returns at most. */
+  static readonly HISTORY_LIMIT = 100;
+
+  /**
+   * Saves a message and its reply with the active companion, so the chat
+   * is still there after signing out or on another phone.
+   */
+  async recordChatExchange(userId: string, exchange: ChatExchange): Promise<void> {
+    const character = await this.repo.getActiveCharacter(userId);
+    if (!character) throw notFound();
+    if (!(await this.repo.appendChatExchange(userId, character.id, exchange, this.now()))) throw notFound();
+  }
+
+  /** The latest messages with the active companion, oldest first. */
+  async getChatHistory(userId: string, limit = ProfileService.HISTORY_LIMIT): Promise<ChatHistoryMessage[]> {
+    const character = await this.repo.getActiveCharacter(userId);
+    if (!character) throw notFound();
+    const rows = await this.repo.listChatMessages(userId, character.id, Math.min(limit, ProfileService.HISTORY_LIMIT));
+    return rows.map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt.toISOString() }));
   }
 
   /** Server time; called for each accepted user chat message. */

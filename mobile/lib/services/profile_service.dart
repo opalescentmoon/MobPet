@@ -1,5 +1,6 @@
 import '../models/appearance.dart';
 import '../models/bot_profile.dart';
+import '../models/chat_message.dart';
 import '../models/chibi.dart';
 import '../models/user_settings.dart';
 import 'api_client.dart';
@@ -25,6 +26,10 @@ abstract interface class ProfileService {
 
   /// Replaces the saved look; returns it as stored.
   Future<ChibiLook> saveAppearance(ChibiLook look);
+
+  /// The saved chat with the companion (latest messages, oldest first), so
+  /// it is still there after signing out and back in.
+  Future<List<ChatMessage>> getChatHistory();
 }
 
 class HttpProfileService implements ProfileService {
@@ -54,6 +59,13 @@ class HttpProfileService implements ProfileService {
   @override
   Future<ChibiLook> saveAppearance(ChibiLook look) async =>
       ChibiLook.fromJson(_map(await _api.put('/api/me/character/appearance', look.toJson())));
+
+  @override
+  Future<List<ChatMessage>> getChatHistory() async {
+    final messages = _map(await _api.get('/api/me/character/messages'))['messages'];
+    if (messages is! List) return const [];
+    return [for (final m in messages.whereType<Map<String, dynamic>>()) ?ChatMessage.fromHistoryJson(m)];
+  }
 }
 
 Map<String, dynamic> _map(Object? data) {
@@ -80,6 +92,10 @@ class OfflineProfileService implements ProfileService {
 
   @override
   Future<ChibiLook> saveAppearance(ChibiLook look) async => _look = look;
+
+  /// The offline preview keeps no chat between launches.
+  @override
+  Future<List<ChatMessage>> getChatHistory() async => const [];
 
   @override
   Future<BotProfile> getBotProfile() async => _bot;

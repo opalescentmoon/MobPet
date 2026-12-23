@@ -85,6 +85,23 @@ export const EmailChangedSchema = z
   })
   .meta({ id: 'EmailChanged' });
 
+export const ChatHistorySchema = z
+  .object({
+    messages: z
+      .array(
+        z
+          .object({
+            id: z.string().uuid(),
+            role: z.enum(['user', 'assistant']),
+            content: z.string(),
+            createdAt: z.string().meta({ format: 'date-time' }),
+          })
+          .meta({ id: 'ChatHistoryMessage' }),
+      )
+      .meta({ description: 'Oldest first.' }),
+  })
+  .meta({ id: 'ChatHistory' });
+
 const ok = <T extends z.ZodType>(data: T, id: string) =>
   z.object({ ok: z.literal(true), data }).meta({ id });
 
@@ -93,6 +110,7 @@ export const OkUserSchema = ok(PublicUserSchema, 'UserResponse');
 export const OkBotProfileSchema = ok(BotProfileSchema, 'BotProfileResponse');
 export const OkUserSettingsSchema = ok(UserSettingsSchema, 'UserSettingsResponse');
 export const OkAppearanceSchema = ok(AppearanceSchema, 'AppearanceResponse');
+export const OkChatHistorySchema = ok(ChatHistorySchema, 'ChatHistoryResponse');
 export const OkEmailChangedSchema = ok(EmailChangedSchema, 'EmailChangedResponse');
 export const OkNullSchema = ok(z.null(), 'EmptyResponse');
 

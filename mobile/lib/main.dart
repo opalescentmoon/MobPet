@@ -326,6 +326,7 @@ class _HomeShellState extends State<HomeShell> {
     unawaited(_loadProfile());
     unawaited(_loadSettings());
     unawaited(_loadLook());
+    unawaited(_loadChatHistory());
   }
 
   @override
@@ -370,6 +371,17 @@ class _HomeShellState extends State<HomeShell> {
       await widget.push?.activate(notificationsEnabled: settings.notificationsEnabled);
     } on ApiException catch (e) {
       chatLog('settings_load_failed', {'code': e.code});
+    }
+  }
+
+  /// The saved chat, so it survives signing out and back in.
+  Future<void> _loadChatHistory() async {
+    try {
+      final saved = await widget.profile.getChatHistory();
+      if (mounted) _chat.restore(saved);
+    } on ApiException catch (e) {
+      // The chat still works; only the earlier messages are missing.
+      chatLog('chat_history_load_failed', {'code': e.code});
     }
   }
 

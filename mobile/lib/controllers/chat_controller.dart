@@ -101,6 +101,32 @@ class ChatController extends ChangeNotifier {
   static const supportCardIntro =
       "You don't have to go through this alone. These people can help right now:";
 
+  /// Puts the saved chat (from the server, oldest first) before anything
+  /// already on screen. Saved messages that are already shown (sent from
+  /// this phone while the history was loading) are not added twice.
+  void restore(List<ChatMessage> saved) {
+    final turns = saved.where((m) => m.isConversationTurn).toList();
+    if (turns.isEmpty) return;
+    final shownIds = _messages.map((m) => m.id).toSet();
+    final fresh = turns.where((m) => !shownIds.contains(m.id)).toList();
+    // The saved list may end with exchanges this phone already shows.
+    final local = _messages.where((m) => m.isConversationTurn).toList();
+    var overlap = 0;
+    for (var n = local.length < fresh.length ? local.length : fresh.length; n > 0; n--) {
+      final tail = fresh.sublist(fresh.length - n);
+      var same = true;
+      for (var i = 0; i < n && same; i++) {
+        same = tail[i].role == local[i].role && tail[i].text == local[i].text;
+      }
+      if (same) {
+        overlap = n;
+        break;
+      }
+    }
+    _messages.insertAll(0, fresh.sublist(0, fresh.length - overlap));
+    _notify();
+  }
+
   /// [rawText] is sent exactly as typed (no trimming or rewriting).
   Future<SendOutcome> send(String rawText) async {
     if (rawText.trim().isEmpty || isBusy) return SendOutcome.ignored;

@@ -250,10 +250,30 @@ export function createChatRoutes(
       // edited in between, so the server-side profile is not fingerprinted.
       const fingerprint = JSON.stringify({ message: body.message, history: body.history, locale: body.locale });
 
+      // Generates the reply and saves the exchange to the chat history. Runs
+      // once per submission: a retry with the same Idempotency-Key reuses it.
+      const generate = async (): Promise<ChatResult> => {
+        const result = await chatService.reply(request, c.get('requestId'));
+        try {
+          await accounts!.profile.recordChatExchange(auth.userId, {
+            userMessage: body.message,
+            reply: result.reply,
+            safetyCategories: result.safety.categories,
+          });
+        } catch (error) {
+          // The reply is still delivered; only the saved copy is missing.
+          console.error(
+            'chat.history_save_failed',
+            JSON.stringify({ requestId: c.get('requestId'), error: (error as Error)?.name ?? 'Error' }),
+          );
+        }
+        return result;
+      };
+
       const rawKey = c.req.header(IDEMPOTENCY_HEADER);
       let result: ChatResult;
       if (rawKey === undefined) {
-        result = await chatService.reply(request, c.get('requestId'));
+        result = await generate();
       } else {
         const key = IdempotencyKeySchema.safeParse(rawKey);
         if (!key.success) {
@@ -264,9 +284,7 @@ export function createChatRoutes(
           // one gets the stored reply. Neither starts another generation.
           // Keys are scoped per user, so two accounts can never collide.
           const scopedKey = `${auth.userId}:${key.data}`;
-          const { value, replayed } = await idempotency.run(scopedKey, fingerprint, () =>
-            chatService.reply(request, c.get('requestId')),
-          );
+          const { value, replayed } = await idempotency.run(scopedKey, fingerprint, generate);
           result = value;
           if (replayed) c.header('Idempotent-Replayed', 'true');
         } catch (error) {

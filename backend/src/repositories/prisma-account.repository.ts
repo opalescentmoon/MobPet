@@ -11,12 +11,14 @@ import {
   type AccountRepository,
   type CharacterPatch,
   type CharacterRecord,
+  type ChatExchange,
   type InactiveCandidate,
   type NewCharacter,
   type ProfileSettingsPatch,
   type PushPlatform,
   type SessionRecord,
   type SettingsRecord,
+  type StoredChatMessage,
   type UserRecord,
 } from './account.repository.js';
 
@@ -368,6 +370,61 @@ export class PrismaAccountRepository implements AccountRepository {
   }
 
   // --- Activity and push --------------------------------------------------
+
+  async appendChatExchange(userId: string, characterId: string, exchange: ChatExchange, now: Date): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const owned = await tx.orm.public.Character.where({ id: characterId, ownerId: userId })
+        .where((c) => c.deletedAt.isNull())
+        .select('id')
+        .first();
+      if (!owned) return false;
+      const existing = await tx.orm.public.Conversation.where({ userId, characterId })
+        .where((c) => c.deletedAt.isNull())
+        .orderBy((c) => c.createdAt.desc())
+        .select('id')
+        .first();
+      const conversationId = (existing ?? (await tx.orm.public.Conversation.create({ userId, characterId }))).id as string;
+      // Both rows get the transaction's timestamp; their UUIDv7 ids keep
+      // the user message before the reply (see the Message index).
+      const asked = await tx.orm.public.Message.create({
+        conversationId,
+        role: 'USER',
+        content: exchange.userMessage,
+        safetyCategories: exchange.safetyCategories,
+      });
+      await tx.orm.public.Message.create({
+        conversationId,
+        role: 'ASSISTANT',
+        content: exchange.reply,
+        replyToMessageId: asked.id,
+      });
+      await tx.orm.public.Conversation.where({ id: conversationId }).update({ lastMessageAt: now });
+      return true;
+    });
+  }
+
+  async listChatMessages(userId: string, characterId: string, limit: number): Promise<StoredChatMessage[]> {
+    const conversation = await this.db.orm.public.Conversation.where({ userId, characterId })
+      .where((c) => c.deletedAt.isNull())
+      .orderBy((c) => c.createdAt.desc())
+      .select('id')
+      .first();
+    if (!conversation) return [];
+    const rows = await this.db.orm.public.Message.where({ conversationId: conversation.id })
+      .where((m) => m.deletedAt.isNull())
+      .where((m) => m.role.in(['USER', 'ASSISTANT']))
+      .orderBy((m) => m.createdAt.desc())
+      .orderBy((m) => m.id.desc())
+      .select('id', 'role', 'content', 'createdAt')
+      .limit(limit)
+      .all();
+    return rows.reverse().map((m) => ({
+      id: m.id as string,
+      role: m.role === 'USER' ? 'user' : 'assistant',
+      content: m.content as string,
+      createdAt: m.createdAt as Date,
+    }));
+  }
 
   async recordChatActivity(userId: string, now: Date): Promise<void> {
     await this.db.orm.public.UserSettings.where({ userId }).updateAndCount({

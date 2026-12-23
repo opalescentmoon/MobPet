@@ -662,8 +662,29 @@ crisis-contact loading; app configuration reads.
 
 ## 12. Integration path for `/api/chat`
 
-`/api/chat` is unchanged: it is anonymous and keeps its in-memory
-`IdempotencyStore`. To move it onto the database later:
+### Chat history (implemented)
+
+`/api/chat` (signed in) saves every exchange: after the reply is generated,
+one transaction stores the user's message (`USER`, with its classification
+in `safetyCategories`) and the reply (`ASSISTANT`, `replyToMessageId` set) in
+the active character's `Conversation` (created on first use, one per user
+and character) and sets `lastMessageAt`. The prompt is never stored. A retry
+with the same `Idempotency-Key` reuses the first result, so it is saved once.
+If saving fails the reply is still returned (and the failure logged).
+
+`GET /api/me/character/messages` returns the latest 100 `USER` and
+`ASSISTANT` messages of that conversation, oldest first, and the app shows
+them when it starts, so the chat survives signing out and back in (and moving
+to another phone). Every query is scoped by `userId` and the character's
+owner.
+
+This does not use `GenerationRequest` yet: idempotency is still the
+in-memory store. Moving onto it is the path below.
+
+### Moving idempotency onto the database
+
+The in-memory `IdempotencyStore` still deduplicates retries. To move it onto
+the database later:
 
 1. Authenticate (session middleware) and put `userId` in the Hono context.
 2. Resolve the `Conversation` by `(id, userId)`; never by `id` alone.

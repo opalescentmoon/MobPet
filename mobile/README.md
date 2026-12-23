@@ -118,6 +118,15 @@ preview.
 - Adding an option: the artwork (on the shared 512 canvas), its value in `ChibiLook`, the tab in
   `models/wardrobe.dart`, and its id in `backend/src/config/wardrobe-catalog.ts`.
 
+### Chat history
+
+The server saves every message and reply (signed in only). When the app starts it loads the latest
+100 (`GET /api/me/character/messages`) and puts them before anything already on screen, so the chat
+is still there after Sign Out and signing back in, or on another phone. They are sent as history
+with the next message like any other. Notices, failed messages and crisis cards are not saved. If
+the history can't load, the chat still works, just without the earlier messages. The offline
+preview keeps no chat between launches.
+
 ## Tests
 
 ```sh

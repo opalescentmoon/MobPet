@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mobile/models/chat_message.dart';
 import 'package:mobile/models/bot_profile.dart';
 import 'package:mobile/models/chibi.dart';
 import 'package:mobile/models/user_settings.dart';
@@ -35,6 +36,18 @@ class FakeProfileService implements ProfileService {
 
   /// When set, saveAppearance waits for it (to observe the saving state).
   Completer<void>? saveGate;
+
+  /// What getChatHistory returns (the server's saved chat).
+  List<ChatMessage> history = [];
+  ApiException? failHistoryLoad;
+  int historyLoads = 0;
+
+  @override
+  Future<List<ChatMessage>> getChatHistory() async {
+    historyLoads++;
+    if (failHistoryLoad != null) throw failHistoryLoad!;
+    return history;
+  }
 
   @override
   Future<ChibiLook> getAppearance() async {

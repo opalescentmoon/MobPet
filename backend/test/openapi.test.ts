@@ -50,6 +50,7 @@ describe('OpenAPI specification & docs', () => {
       '/api/me',
       '/api/me/character',
       '/api/me/character/appearance',
+      '/api/me/character/messages',
       '/api/me/push-token',
       '/api/me/settings',
       '/health',
@@ -130,6 +131,7 @@ describe('OpenAPI specification & docs', () => {
       ['/api/me/character', 'patch', 'updateBotProfile', true],
       ['/api/me/character/appearance', 'get', 'getAppearance', true],
       ['/api/me/character/appearance', 'put', 'updateAppearance', true],
+      ['/api/me/character/messages', 'get', 'getChatHistory', true],
       ['/api/me/settings', 'get', 'getSettings', true],
       ['/api/me/settings', 'patch', 'updateSettings', true],
       ['/api/me/push-token', 'put', 'registerPushToken', true],
@@ -159,7 +161,7 @@ describe('OpenAPI specification & docs', () => {
       op('/api/account/delete', 'post').requestBody?.content['application/json']?.schema.$ref,
       '#/components/schemas/DeleteAccountRequest',
     );
-    for (const name of ['Session', 'BotProfile', 'UserSettings', 'UserSettingsUpdate', 'RegisterRequest', 'LoginRequest', 'Appearance']) {
+    for (const name of ['Session', 'BotProfile', 'UserSettings', 'UserSettingsUpdate', 'RegisterRequest', 'LoginRequest', 'Appearance', 'ChatHistory']) {
       assert.ok(spec.components.schemas[name], `missing component schema: ${name}`);
     }
     assert.equal(spec.components.securitySchemes.bearerAuth?.scheme, 'bearer');

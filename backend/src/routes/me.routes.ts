@@ -8,6 +8,7 @@ import {
   bearer,
   OkAppearanceSchema,
   OkBotProfileSchema,
+  OkChatHistorySchema,
   OkNullSchema,
   OkUserSchema,
   OkUserSettingsSchema,
@@ -131,6 +132,17 @@ export function createMeRoutes(auth: AuthService | undefined, profile: ProfileSe
       const update = c.req.valid('json');
       return c.json(ok(await profile!.updateCharacter(c.get('auth')!.userId, update)));
     },
+  );
+
+  routes.get(
+    '/character/messages',
+    me(
+      'Chat history',
+      'getChatHistory',
+      'The latest 100 messages with the active companion (the user\'s and its replies), oldest first. Every reply from POST /api/chat is saved here together with the message it answers.',
+      OkChatHistorySchema,
+    ),
+    async (c) => c.json(ok({ messages: await profile!.getChatHistory(c.get('auth')!.userId) })),
   );
 
   routes.get(

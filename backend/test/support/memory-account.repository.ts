@@ -10,12 +10,14 @@ import {
   type AccountRepository,
   type CharacterPatch,
   type CharacterRecord,
+  type ChatExchange,
   type InactiveCandidate,
   type NewCharacter,
   type ProfileSettingsPatch,
   type PushPlatform,
   type SessionRecord,
   type SettingsRecord,
+  type StoredChatMessage,
   type UserRecord,
 } from '../../src/repositories/account.repository.js';
 
@@ -234,6 +236,25 @@ export class MemoryAccountRepository implements AccountRepository {
   }
 
   // --- Activity and push --------------------------------------------------
+
+  /** Stored chat messages per character (one conversation each), oldest first. */
+  messages = new Map<string, (StoredChatMessage & { safetyCategories: string[] })[]>();
+
+  async appendChatExchange(userId: string, characterId: string, exchange: ChatExchange, now: Date) {
+    if (!this.ownsLive(userId, characterId)) return false;
+    const list = this.messages.get(characterId) ?? [];
+    list.push(
+      { id: randomUUID(), role: 'user', content: exchange.userMessage, createdAt: now, safetyCategories: exchange.safetyCategories },
+      { id: randomUUID(), role: 'assistant', content: exchange.reply, createdAt: now, safetyCategories: [] },
+    );
+    this.messages.set(characterId, list);
+    return true;
+  }
+
+  async listChatMessages(userId: string, characterId: string, limit: number) {
+    if (!this.ownsLive(userId, characterId)) return [];
+    return (this.messages.get(characterId) ?? []).slice(-limit).map(({ id, role, content, createdAt }) => ({ id, role, content, createdAt }));
+  }
 
   async recordChatActivity(userId: string, now: Date) {
     const s = this.settings.get(userId);
