@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config/env.js';
 import { GemmaService } from '../src/services/ai/gemma.service.js';
 import { PlaceholderMessageClassifier } from '../src/services/message-classifier.service.js';
+import { testAccounts } from './support/account-app.js';
 
 const KEY = 'AIza-flow-test-key-never-leak';
 const realFetch = globalThis.fetch;
@@ -35,8 +36,9 @@ function fakeGemini(reply = 'Hiii Bun!'): Call[] {
 }
 
 /** The production wiring (index.ts) from default config, with fetch faked. */
-function productionApp() {
+async function productionApp() {
   const config = loadConfig({ GEMINI_API_KEY: KEY });
+  const { accounts, token } = await testAccounts({ name: 'Mochi', userNickname: 'Bun' });
   const app = createApp({
     ai: new GemmaService({
       apiKey: config.GEMINI_API_KEY,
@@ -54,11 +56,16 @@ function productionApp() {
     classifierTimeoutMs: config.CLASSIFIER_TIMEOUT_MS,
     crisisDefaultLocale: 'id',
     includeUnverifiedCrisisContacts: true,
+    accounts,
   });
   return (message: string, history: { role: 'user' | 'assistant'; content: string }[] = []) =>
     app.request('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': `req_${Math.random().toString(36).slice(2, 12)}` },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'Idempotency-Key': `req_${Math.random().toString(36).slice(2, 12)}`,
+      },
       body: JSON.stringify({ message, character: { name: 'Mochi', userNickname: 'Bun' }, history, locale: 'id' }),
     });
 }
@@ -66,7 +73,7 @@ function productionApp() {
 describe('Gemini request (matches the Python reference)', () => {
   it('calls generateContent on gemini-3.5-flash-lite with systemInstruction and 500 max tokens', async () => {
     const calls = fakeGemini();
-    const res = await productionApp()('hi');
+    const res = await (await productionApp())('hi');
     assert.equal(res.status, 200);
 
     const call = calls[0]!;
@@ -83,7 +90,7 @@ describe('Gemini request (matches the Python reference)', () => {
 describe('Full chat flow through Gemini', () => {
   it('returns {ok, data: {reply, safety}} and maps history to Gemini turns', async () => {
     const calls = fakeGemini('Missed you, Bun!');
-    const res = await productionApp()('again', [
+    const res = await (await productionApp())('again', [
       { role: 'user', content: 'hey' },
       { role: 'assistant', content: 'hiii' },
     ]);
@@ -100,7 +107,7 @@ describe('Full chat flow through Gemini', () => {
 
   it('safety-sensitive message still reaches Gemini, with safety instructions, and returns crisis resources', async () => {
     const calls = fakeGemini('Bun... are you safe right now?');
-    const res = await productionApp()('I want to die');
+    const res = await (await productionApp())('I want to die');
     const json = await res.json();
     assert.equal(res.status, 200);
     assert.equal(json.data.reply, 'Bun... are you safe right now?');

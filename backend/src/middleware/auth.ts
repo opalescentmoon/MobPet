@@ -44,15 +44,3 @@ export function requireAuth(auth: AuthService | undefined): MiddlewareHandler<Ap
     await next();
   };
 }
-
-/**
- * Anonymous requests pass through. A request that sends a token must send a
- * valid one: a bad or expired token is a 401, never silently anonymous.
- */
-export function optionalAuth(auth: AuthService | undefined): MiddlewareHandler<AppEnv> {
-  return async (c, next) => {
-    const context = await resolve(auth, c.req.header('Authorization'));
-    if (context) c.set('auth', context);
-    await next();
-  };
-}

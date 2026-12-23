@@ -198,8 +198,12 @@ Errors all share one shape, so the client can branch on `ok` and `error.code`:
 | Status | `error.code` | When |
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Malformed JSON, missing/invalid fields (`details` lists them) |
+| 401 | `UNAUTHORIZED` | Missing, invalid, revoked or expired `Authorization: Bearer <token>` |
 | 404 | `NOT_FOUND` | Unknown route |
+| 413 | `PAYLOAD_TOO_LARGE` | Request body exceeds 1 MB (`MAX_BODY_BYTES`) |
+| 429 | `TOO_MANY_REQUESTS` | Exceeded 5 chat requests per minute for this user (see `Retry-After`) |
 | 502 | `AI_PROVIDER_ERROR` | Gemma failed or returned nothing |
+| 503 | `SERVICE_UNAVAILABLE` | `DATABASE_URL` is not configured |
 | 504 | `AI_TIMEOUT` | Gemma exceeded `AI_TIMEOUT_MS` |
 | 500 | `INTERNAL_ERROR` | Anything unexpected |
 
@@ -232,11 +236,12 @@ errors use the shape above.
 | `POST /api/account/password` | `{ currentPassword, newPassword, confirmNewPassword }` | Ends every session; returns a new token for this device. |
 | `POST /api/account/delete` | `{ password, confirmation: "DELETE" }` | Soft delete: sessions and push tokens end, content is kept. |
 
-**Signed-in chat.** `POST /api/chat` with a valid token ignores the
-`character` in the body and uses the saved Bot Profile plus the User Settings
-nickname, read when the message arrives, so edits apply to the next reply. It
-also records the message time (server clock) for the inactivity notification.
-Anonymous requests work as before and must send `character`.
+**Signed-in chat.** `POST /api/chat` requires a valid `Authorization: Bearer <token>`
+header, enforces a 1 MB request body limit (`413 PAYLOAD_TOO_LARGE`), and limits each
+user to 5 chat requests per minute (`429 TOO_MANY_REQUESTS` with `Retry-After`).
+It ignores any `character` field in the body and uses the saved Bot Profile plus the
+User Settings nickname, read when the message arrives, so edits apply to the next
+reply. It also records the message time (server clock) for the inactivity notification.
 
 **3-day inactivity notification.** With `DATABASE_URL` and an FCM service
 account (`FCM_SERVICE_ACCOUNT_FILE` or `FCM_SERVICE_ACCOUNT_JSON`), a job runs

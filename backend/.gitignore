@@ -33,3 +33,6 @@ lerna-debug.log*
 
 # build
 dist/
+
+#deploy
+deploy.ps1

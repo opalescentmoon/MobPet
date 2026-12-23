@@ -295,12 +295,12 @@ describe('the saved profile drives the AI prompt', () => {
     assert.equal(t.repo.settings.get(userId)!.inactivityNotifiedAt, null, 'a new quiet period starts');
   });
 
-  it('anonymous chat still works with a character in the body, and needs one', async () => {
+  it('anonymous chat without Authorization is rejected with 401', async () => {
     const t = accountApp();
-    assert.equal((await chat(t, undefined, { character: { name: 'Mochi' } })).status, 200);
-    const missing = await chat(t, undefined, {});
-    assert.equal(missing.status, 400);
-    assert.equal(missing.json.error.details[0].path, 'character');
+    const res = await chat(t, undefined, { character: { name: 'Mochi' } });
+    assert.equal(res.status, 401);
+    assert.equal(res.json.error.code, 'UNAUTHORIZED');
+    assert.equal(t.ai.contexts.length, 0);
   });
 
   it('a bad token on /api/chat is a 401, never a silent anonymous request', async () => {

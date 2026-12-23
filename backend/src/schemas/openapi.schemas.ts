@@ -76,11 +76,12 @@ export const ChatRequestSchema = z
       description: 'Current user message (1–4000 chars). Forwarded to the AI model byte-for-byte.',
       example: 'Hi Mochi! I had pancakes today.',
     }),
-    // Required for anonymous requests. A signed-in request may omit it: the
-    // server always uses the profile saved in the database instead.
+    // Ignored by the server: /api/chat requires authentication and always uses
+    // the saved Bot Profile from the database. Kept optional for client
+    // compatibility.
     character: CharacterProfileSchema.optional().meta({
       description:
-        'Character to reply as. Required when not signed in; ignored when signed in (the saved Bot Profile is used).',
+        'Optional character payload (ignored; the server always uses the authenticated user’s saved Bot Profile).',
     }),
     history: z
       .array(ChatTurnSchema)
@@ -198,6 +199,8 @@ export const ErrorCodeSchema = z
     'INVALID_REQUEST',
     'IDEMPOTENCY_KEY_REUSED',
     'NOT_FOUND',
+    'PAYLOAD_TOO_LARGE',
+    'TOO_MANY_REQUESTS',
     'AI_TIMEOUT',
     'AI_PROVIDER_ERROR',
     'INTERNAL_ERROR',

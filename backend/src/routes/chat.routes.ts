@@ -2,8 +2,10 @@ import { Hono } from 'hono';
 import { describeRoute, resolver, validator } from 'hono-openapi';
 import { z } from 'zod';
 
-import { optionalAuth } from '../middleware/auth.js';
+import { requireAccounts, requireAuth } from '../middleware/auth.js';
 import { errorBody } from '../middleware/error-handler.js';
+import { DEFAULT_CHAT_RATE_LIMIT, rateLimit, SlidingWindowRateLimiter } from '../middleware/rate-limit.js';
+import { bearer } from '../schemas/account.openapi.schemas.js';
 import type { AuthService } from '../services/auth/auth.service.js';
 import {
   CharacterProfileSchema,
@@ -15,7 +17,6 @@ import { IdempotencyConflictError, IdempotencyStore } from '../services/idempote
 import type { ChatResult, ChatService } from '../services/chat.service.js';
 import type { ProfileService } from '../services/profile.service.js';
 import type { AppEnv } from '../types/app.types.js';
-import type { CharacterProfile } from '../types/character.types.js';
 import type { ChatRequest, ChatSuccessResponse } from '../types/chat.types.js';
 
 export { CharacterProfileSchema, ChatRequestSchema };
@@ -47,23 +48,41 @@ const requestIdHeader = {
   },
 };
 
+const rateLimitHeaders = {
+  'X-RateLimit-Limit': {
+    description: 'Maximum chat requests allowed per sliding window.',
+    schema: { type: 'string' as const, example: '5' },
+  },
+  'X-RateLimit-Remaining': {
+    description: 'Remaining chat requests available in the current sliding window.',
+    schema: { type: 'string' as const, example: '4' },
+  },
+  'X-RateLimit-Reset': {
+    description: 'Unix timestamp (seconds) when the oldest request in the current window expires.',
+    schema: { type: 'string' as const },
+  },
+};
+
 export function createChatRoutes(
   chatService: ChatService,
   idempotency: IdempotencyStore<ChatResult> = new IdempotencyStore<ChatResult>(),
   accounts?: ChatRouteAccounts,
+  chatRateLimiter: SlidingWindowRateLimiter = new SlidingWindowRateLimiter(DEFAULT_CHAT_RATE_LIMIT),
 ) {
   const routes = new Hono<AppEnv>();
 
   routes.post(
     '/',
-    // A valid session switches to the saved profile; a bad token is a 401.
-    optionalAuth(accounts?.auth),
+    requireAccounts(accounts !== undefined),
+    requireAuth(accounts?.auth),
+    rateLimit(chatRateLimiter, (c) => c.get('auth')!.userId),
     describeRoute({
       operationId: 'sendChatMessage',
       tags: ['Chat'],
       summary: 'Send a chat message to the companion',
       description:
-        'Classifies the message for safety/content layers, assembles the character system instruction in priority order, and generates a reply from Gemini. Messages are never rejected based on classification; safety metadata is returned alongside the reply. Supply an optional `Idempotency-Key` header to safely deduplicate retries.',
+        'Requires a valid `Authorization: Bearer <token>` session and is rate-limited to 5 requests per minute per user (with a 1 MB request body limit). Classifies the message for safety/content layers, assembles the character system instruction in priority order from the saved Bot Profile, and generates a reply from Gemini. Messages are never rejected based on classification; safety metadata is returned alongside the reply. Supply an optional `Idempotency-Key` header to safely deduplicate retries.',
+      security: bearer,
       parameters: [
         {
           name: IDEMPOTENCY_HEADER,
@@ -84,6 +103,7 @@ export function createChatRoutes(
           description: 'Companion reply and structured safety metadata.',
           headers: {
             ...requestIdHeader,
+            ...rateLimitHeaders,
             'Idempotent-Replayed': {
               description: 'Set to `"true"` when returning a stored response for a replayed `Idempotency-Key`.',
               schema: { type: 'string', enum: ['true'] },
@@ -104,9 +124,44 @@ export function createChatRoutes(
             },
           },
         },
+        401: {
+          description: 'Missing, invalid or expired Bearer session token (`UNAUTHORIZED`).',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
         409: {
           description: 'Same `Idempotency-Key` was reused with a different request body (`IDEMPOTENCY_KEY_REUSED`).',
           headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        413: {
+          description: 'Request body exceeds the 1 MB limit (`PAYLOAD_TOO_LARGE`).',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        429: {
+          description:
+            'Rate limit exceeded (more than 5 chat requests per minute for this user, `TOO_MANY_REQUESTS`). See `Retry-After`.',
+          headers: {
+            ...requestIdHeader,
+            ...rateLimitHeaders,
+            'Retry-After': {
+              description: 'Seconds until the user may send another chat request.',
+              schema: { type: 'string', example: '60' },
+            },
+          },
           content: {
             'application/json': {
               schema: resolver(ChatErrorResponseSchema),
@@ -125,6 +180,15 @@ export function createChatRoutes(
         502: {
           description:
             'AI provider failed or returned an empty response (`AI_PROVIDER_ERROR`). Includes `supportFallback` when the message was classified as safety-sensitive.',
+          headers: requestIdHeader,
+          content: {
+            'application/json': {
+              schema: resolver(ChatErrorResponseSchema),
+            },
+          },
+        },
+        503: {
+          description: 'The database is not configured (`SERVICE_UNAVAILABLE`).',
           headers: requestIdHeader,
           content: {
             'application/json': {
@@ -169,24 +233,12 @@ export function createChatRoutes(
           messageChars: body.message.length,
         }),
       );
-      const auth = c.get('auth');
-      let character: CharacterProfile;
-      if (auth && accounts) {
-        // The latest saved Bot Profile and nickname, read now, so an edit
-        // applies to this very message. Whatever the client sent is ignored.
-        character = await accounts.profile.resolveChatProfile(auth.userId);
-        // Server time; AI replies and notifications never count as activity.
-        await accounts.profile.recordChatActivity(auth.userId);
-      } else if (body.character) {
-        character = body.character;
-      } else {
-        return c.json(
-          errorBody('INVALID_REQUEST', 'The request body is invalid.', {
-            details: [{ path: 'character', message: 'Required when not signed in' }],
-          }),
-          400,
-        );
-      }
+      const auth = c.get('auth')!;
+      // The latest saved Bot Profile and nickname, read now, so an edit
+      // applies to this very message. Whatever the client sent is ignored.
+      const character = await accounts!.profile.resolveChatProfile(auth.userId);
+      // Server time; AI replies and notifications never count as activity.
+      await accounts!.profile.recordChatActivity(auth.userId);
 
       const request: ChatRequest = {
         message: body.message,
@@ -196,9 +248,7 @@ export function createChatRoutes(
       };
       // Retries of one signed-in submission must match even if the profile was
       // edited in between, so the server-side profile is not fingerprinted.
-      const fingerprint = auth
-        ? JSON.stringify({ message: body.message, history: body.history, locale: body.locale })
-        : JSON.stringify(request);
+      const fingerprint = JSON.stringify({ message: body.message, history: body.history, locale: body.locale });
 
       const rawKey = c.req.header(IDEMPOTENCY_HEADER);
       let result: ChatResult;
@@ -213,7 +263,7 @@ export function createChatRoutes(
           // A retry of a running request waits for it; a retry of a finished
           // one gets the stored reply. Neither starts another generation.
           // Keys are scoped per user, so two accounts can never collide.
-          const scopedKey = auth ? `${auth.userId}:${key.data}` : key.data;
+          const scopedKey = `${auth.userId}:${key.data}`;
           const { value, replayed } = await idempotency.run(scopedKey, fingerprint, () =>
             chatService.reply(request, c.get('requestId')),
           );

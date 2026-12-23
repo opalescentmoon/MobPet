@@ -61,19 +61,24 @@ describe('OpenAPI specification & docs', () => {
 
     const chatOp = spec.paths['/api/chat']?.post as {
       operationId: string;
+      security?: unknown[];
       parameters: Array<{ name: string; in: string; required?: boolean }>;
       requestBody: { required: boolean; content: Record<string, { schema: { $ref: string } }> };
       responses: Record<string, unknown>;
     };
     assert.ok(chatOp);
     assert.equal(chatOp.operationId, 'sendChatMessage');
+    assert.deepEqual(chatOp.security, [{ bearerAuth: [] }]);
     assert.equal(chatOp.requestBody.required, true);
     assert.equal(chatOp.requestBody.content['application/json']?.schema.$ref, '#/components/schemas/ChatRequest');
     assert.ok(
       chatOp.parameters.some((p) => p.name === 'Idempotency-Key' && p.in === 'header' && p.required === false),
       'Idempotency-Key header parameter should be documented',
     );
-    assert.deepEqual(Object.keys(chatOp.responses).sort(), ['200', '400', '409', '500', '502', '504']);
+    assert.deepEqual(
+      Object.keys(chatOp.responses).sort(),
+      ['200', '400', '401', '409', '413', '429', '500', '502', '503', '504'],
+    );
 
     for (const schemaName of [
       'HealthResponse',

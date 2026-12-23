@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { AIServiceError, type AIService } from '../src/services/ai/ai.service.js';
 import { PlaceholderMessageClassifier } from '../src/services/message-classifier.service.js';
 import type { AIContext } from '../src/types/chat.types.js';
+import { testAccounts } from './support/account-app.js';
 
 class CountingAI implements AIService {
   calls = 0;
@@ -22,7 +23,8 @@ class CountingAI implements AIService {
   }
 }
 
-function setup(ai: AIService) {
+async function setup(ai: AIService) {
+  const { accounts, token } = await testAccounts({ name: 'Mochi' });
   const app = createApp({
     ai,
     classifier: new PlaceholderMessageClassifier(),
@@ -30,11 +32,16 @@ function setup(ai: AIService) {
     classifierTimeoutMs: 200,
     crisisDefaultLocale: 'id',
     includeUnverifiedCrisisContacts: true,
+    accounts,
   });
   return (message: string, key?: string) =>
     app.request('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...(key ? { 'Idempotency-Key': key } : {}),
+      },
       body: JSON.stringify({ message, character: { name: 'Mochi' }, history: [] }),
     });
 }
@@ -42,7 +49,7 @@ function setup(ai: AIService) {
 describe('Idempotency-Key', () => {
   it('a retry after completion gets the stored reply, no new generation', async () => {
     const ai = new CountingAI();
-    const post = setup(ai);
+    const post = await setup(ai);
     const first = await (await post('hi', 'req_aaaaaaaa')).json();
     const second = await post('hi', 'req_aaaaaaaa');
     assert.equal((await second.json()).data.reply, first.data.reply);
@@ -53,7 +60,7 @@ describe('Idempotency-Key', () => {
   it('a retry while the first is still running does not start another generation', async () => {
     const ai = new CountingAI();
     ai.hold();
-    const post = setup(ai);
+    const post = await setup(ai);
     const a = post('hi', 'req_bbbbbbbb');
     const b = post('hi', 'req_bbbbbbbb');
     await new Promise((r) => setTimeout(r, 20));
@@ -65,7 +72,7 @@ describe('Idempotency-Key', () => {
 
   it('failures are not stored: the retry generates again', async () => {
     const ai = new CountingAI(true);
-    const post = setup(ai);
+    const post = await setup(ai);
     assert.equal((await post('hi', 'req_cccccccc')).status, 504);
     const retry = await post('hi', 'req_cccccccc');
     assert.equal(retry.status, 200);
@@ -74,7 +81,7 @@ describe('Idempotency-Key', () => {
 
   it('different keys are independent submissions', async () => {
     const ai = new CountingAI();
-    const post = setup(ai);
+    const post = await setup(ai);
     await post('hi', 'req_dddddddd');
     await post('hi', 'req_eeeeeeee');
     assert.equal(ai.calls, 2);
@@ -82,7 +89,7 @@ describe('Idempotency-Key', () => {
 
   it('same key with a different body is rejected (409)', async () => {
     const ai = new CountingAI();
-    const post = setup(ai);
+    const post = await setup(ai);
     await post('hi', 'req_ffffffff');
     const res = await post('something else', 'req_ffffffff');
     assert.equal(res.status, 409);
@@ -92,7 +99,7 @@ describe('Idempotency-Key', () => {
 
   it('no key: behaves as before; malformed key: 400', async () => {
     const ai = new CountingAI();
-    const post = setup(ai);
+    const post = await setup(ai);
     await post('hi');
     await post('hi');
     assert.equal(ai.calls, 2);

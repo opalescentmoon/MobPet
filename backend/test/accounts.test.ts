@@ -147,7 +147,7 @@ describe('sessions', () => {
       crisisDefaultLocale: 'id',
       includeUnverifiedCrisisContacts: true,
     });
-    for (const path of ['/api/auth/login', '/api/me/settings', '/api/account/password']) {
+    for (const path of ['/api/auth/login', '/api/me/settings', '/api/account/password', '/api/chat']) {
       const res = await app.request(path, { method: 'POST' });
       assert.equal(res.status, 503, path);
       assert.equal((await res.json()).error.code, 'SERVICE_UNAVAILABLE');

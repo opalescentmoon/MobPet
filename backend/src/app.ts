@@ -2,7 +2,9 @@ import { Scalar } from '@scalar/hono-api-reference';
 import { Hono } from 'hono';
 import { describeRoute, openAPIRouteHandler, resolver } from 'hono-openapi';
 
+import { bodySizeLimit, DEFAULT_MAX_BODY_BYTES } from './middleware/body-limit.js';
 import { createErrorHandler, errorBody } from './middleware/error-handler.js';
+import { DEFAULT_CHAT_RATE_LIMIT, SlidingWindowRateLimiter } from './middleware/rate-limit.js';
 import { createAccountRoutes } from './routes/account.routes.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
 import { createChatRoutes } from './routes/chat.routes.js';
@@ -34,11 +36,15 @@ export interface AppDependencies {
    */
   database?: { isReady(): Promise<boolean> };
   /**
-   * Accounts, Bot Profile and User Settings (all need the database). Absent
-   * without DATABASE_URL: /api/auth, /api/me and /api/account then answer
-   * 503 SERVICE_UNAVAILABLE, and /api/chat stays anonymous-only.
+   * Accounts, Bot Profile, User Settings and authenticated chat (all need the
+   * database). Absent without DATABASE_URL: /api/auth, /api/me, /api/account
+   * and /api/chat answer 503 SERVICE_UNAVAILABLE.
    */
   accounts?: { auth: AuthService; profile: ProfileService };
+  /** Maximum HTTP request body size in bytes (defaults to 1 MiB). */
+  maxBodyBytes?: number;
+  /** Per-user rate limit for POST /api/chat (defaults to 5 requests per minute). */
+  chatRateLimit?: { maxRequests?: number; windowMs?: number; now?: () => number };
 }
 
 const DATABASE_PROBE_TIMEOUT_MS = 1_500;
@@ -97,10 +103,17 @@ export function createApp(deps: AppDependencies) {
     logger.info('http.sent', { requestId, clientRequestId, status: c.res.status, ms: Date.now() - started });
   });
 
+  app.use('*', bodySizeLimit(deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES));
+
   const startedAt = Date.now();
+  const chatRateLimiter = new SlidingWindowRateLimiter({
+    maxRequests: deps.chatRateLimit?.maxRequests ?? DEFAULT_CHAT_RATE_LIMIT.maxRequests,
+    windowMs: deps.chatRateLimit?.windowMs ?? DEFAULT_CHAT_RATE_LIMIT.windowMs,
+    now: deps.chatRateLimit?.now,
+  });
   // Liveness: always 200 while the process is up, so the app's connectivity
   // check does not depend on the database. `database` is informational.
-  app.route('/api/chat', createChatRoutes(chatService, new IdempotencyStore(), deps.accounts));
+  app.route('/api/chat', createChatRoutes(chatService, new IdempotencyStore(), deps.accounts, chatRateLimiter));
 
   // Always mounted, so /docs lists them; without a database they answer 503.
   app.route('/api/auth', createAuthRoutes(deps.accounts?.auth));

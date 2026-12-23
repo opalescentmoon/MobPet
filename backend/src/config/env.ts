@@ -53,6 +53,12 @@ const EnvSchema = z.object({
   FCM_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
   /** How often the 3-day inactivity job looks for quiet users. */
   INACTIVITY_CHECK_INTERVAL_MS: z.coerce.number().int().min(60_000).default(15 * 60_000),
+  /** Maximum HTTP request body size in bytes (default: 1 MiB). */
+  MAX_BODY_BYTES: z.coerce.number().int().positive().default(1024 * 1024),
+  /** Maximum POST /api/chat requests allowed per user per rate-limit window. */
+  CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
+  /** Sliding window length in ms for POST /api/chat rate limiting (default: 1 minute). */
+  CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

@@ -9,8 +9,10 @@ import { createApp } from '../src/app.js';
 import { ChatRequestSchema } from '../src/routes/chat.routes.js';
 import type { AIService } from '../src/services/ai/ai.service.js';
 import { PlaceholderMessageClassifier } from '../src/services/message-classifier.service.js';
+import { testAccounts } from './support/account-app.js';
 
 const ai: AIService = { generateReply: async () => 'ok' };
+const { accounts, token } = await testAccounts({ name: 'M' });
 const app = createApp({
   ai,
   classifier: new PlaceholderMessageClassifier(),
@@ -18,10 +20,15 @@ const app = createApp({
   classifierTimeoutMs: 200,
   crisisDefaultLocale: 'id',
   includeUnverifiedCrisisContacts: true,
+  accounts,
 });
 
 const post = (body: string) =>
-  app.request('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  app.request('/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body,
+  });
 
 describe('chat API contract (audit)', () => {
   it('unknown extra fields are ignored, not echoed or stored', async () => {
@@ -48,8 +55,12 @@ describe('chat API contract (audit)', () => {
     assert.equal(again.success, true, 'round trip of a valid character must be accepted');
   });
 
-  it('an oversized request body is refused before it is parsed (413)', { todo: 'AUDIT: no body limit; a 20 MB JSON body was answered 200 on 2026-12-17' }, async () => {
+  it('an oversized request body is refused before it is parsed (413)', async () => {
     const res = await post(JSON.stringify({ message: 'hi', character: { name: 'M' }, history: [], pad: 'x'.repeat(5 * 1024 * 1024) }));
     assert.equal(res.status, 413);
+    assert.ok(res.headers.get('x-request-id'));
+    const body = (await res.json()) as { ok: boolean; error: { code: string; message: string } };
+    assert.equal(body.ok, false);
+    assert.equal(body.error.code, 'PAYLOAD_TOO_LARGE');
   });
 });

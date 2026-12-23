@@ -18,6 +18,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from '../../src/app.js';
 import { AIServiceError, type AIService } from '../../src/services/ai/ai.service.js';
 import { PlaceholderMessageClassifier } from '../../src/services/message-classifier.service.js';
+import { testAccounts } from './account-app.js';
 
 const fakeAI: AIService = {
   async generateReply(context) {
@@ -32,6 +33,11 @@ const fakeAI: AIService = {
 };
 
 const port = Number(process.env.PORT ?? 3001);
+const { accounts, token } = await testAccounts({
+  name: 'Mochi',
+  personality: 'Playful, affectionate and a little dramatic.',
+  userNickname: 'Bun',
+});
 const app = createApp({
   ai: fakeAI,
   classifier: new PlaceholderMessageClassifier(),
@@ -39,9 +45,12 @@ const app = createApp({
   classifierTimeoutMs: 3000,
   crisisDefaultLocale: 'id',
   includeUnverifiedCrisisContacts: true,
+  accounts,
+  ...(process.env.CHAT_RATE_LIMIT_MAX ? { chatRateLimit: { maxRequests: Number(process.env.CHAT_RATE_LIMIT_MAX) } } : {}),
 });
 
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`FAKE-AI server on http://localhost:${info.port} (no Gemma calls)`);
   console.log(`  OpenAPI docs:     http://localhost:${info.port}/docs (spec: /openapi.json)`);
+  console.log(`  Demo Bearer:      ${token}`);
 });

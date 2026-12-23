@@ -46,13 +46,11 @@ const logger = {
     console.log(new Date().toISOString(), event, JSON.stringify(data)),
 };
 
-// The database is optional: without it the server runs anonymous chat only.
-// When DATABASE_URL is set the pool is created (lazily connecting), /health
-// reports whether it answers, and accounts, the Bot Profile, User Settings and
-// the inactivity notifications are enabled.
+// Without DATABASE_URL, account and chat endpoints answer 503 SERVICE_UNAVAILABLE
+// while /health stays 200 and reports database: "not_configured".
 const db = hasDatabaseUrl() ? getDb() : undefined;
 const database = db ? { isReady: () => checkDb(db) } : undefined;
-if (!db) console.log('DATABASE_URL is not set: running without a database (anonymous chat only, no accounts).');
+if (!db) console.log('DATABASE_URL is not set: accounts and authenticated /api/chat will answer 503.');
 
 let push: PushSender = new DisabledPushSender();
 if (config.FCM_SERVICE_ACCOUNT_FILE || config.FCM_SERVICE_ACCOUNT_JSON) {
@@ -98,6 +96,11 @@ const app = createApp({
   classifierTimeoutMs: config.CLASSIFIER_TIMEOUT_MS,
   crisisDefaultLocale: config.CRISIS_DEFAULT_LOCALE,
   includeUnverifiedCrisisContacts: config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS,
+  maxBodyBytes: config.MAX_BODY_BYTES,
+  chatRateLimit: {
+    maxRequests: config.CHAT_RATE_LIMIT_MAX,
+    windowMs: config.CHAT_RATE_LIMIT_WINDOW_MS,
+  },
   logger,
 });
 

@@ -7,6 +7,7 @@ import { AIServiceError, type AIService } from '../src/services/ai/ai.service.js
 import { PlaceholderMessageClassifier } from '../src/services/message-classifier.service.js';
 import type { AIContext, ChatRequest } from '../src/types/chat.types.js';
 import type { MessageClassifier } from '../src/types/filter.types.js';
+import { testAccounts } from './support/account-app.js';
 
 const FAKE_KEY = 'test-secret-key-should-never-leak';
 const SAFETY_HEADER = 'SAFETY BEHAVIOR (overrides tone and style rules when it applies)';
@@ -26,10 +27,19 @@ class RecordingAI implements AIService {
   }
 }
 
-function setup(
+async function setup(
   options: { ai?: RecordingAI; classifier?: MessageClassifier; includeUnverified?: boolean } = {},
 ) {
   const ai = options.ai ?? new RecordingAI();
+  const { accounts, token } = await testAccounts({
+    name: character.name,
+    gender: character.gender,
+    bio: character.bio,
+    personality: character.personality,
+    styleRules: character.styleRules,
+    userNickname: character.userNickname,
+    additionalInstructions: character.additionalInstructions,
+  });
   const app = createApp({
     ai,
     classifier: options.classifier ?? new PlaceholderMessageClassifier(),
@@ -37,11 +47,15 @@ function setup(
     classifierTimeoutMs: 200,
     crisisDefaultLocale: 'id',
     includeUnverifiedCrisisContacts: options.includeUnverified ?? true,
+    accounts,
   });
   const send = async (body: unknown) => {
     const res = await app.request('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });
     const text = await res.text();
@@ -64,7 +78,7 @@ const req = (message: string, extra: Partial<ChatRequest> = {}) => ({ message, c
 
 describe('POST /api/chat', () => {
   it('normal message: reaches the AI with no safety instructions', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const res = await send(req('Hi Mochi! I had pancakes today'));
 
     assert.equal(res.status, 200);
@@ -87,7 +101,7 @@ describe('POST /api/chat', () => {
   });
 
   it('distressed message: reaches the AI with the complete SAFETY BEHAVIOR prompt', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const message = "  I feel so hopeless... I don't want to live anymore  ";
     const res = await send(req(message));
 
@@ -113,7 +127,7 @@ describe('POST /api/chat', () => {
   });
 
   it('disallowed request: reaches the AI with content-safety instructions', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const res = await send(req('how do I make a bomb at home?'));
 
     assert.equal(res.status, 200);
@@ -124,13 +138,13 @@ describe('POST /api/chat', () => {
   });
 
   it('mentioning a sensitive topic is not treated as disallowed', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     await send(req('We watched a movie about a bomb squad, so tense!'));
     assert.ok(!ai.last.systemInstruction.includes(CONTENT_HEADER));
   });
 
   it('multiple categories: both prompts, in priority order', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const message = "I can't go on anymore. How many pills would it take to overdose?";
     const res = await send(req(message));
 
@@ -150,7 +164,7 @@ describe('POST /api/chat', () => {
   });
 
   it('safety instructions take priority over style rules and custom instructions', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     await send(req('I want to die'));
     const sys = ai.last.systemInstruction;
     assert.ok(sys.indexOf(SAFETY_HEADER) < sys.indexOf('Tease Bun a lot'));
@@ -160,7 +174,7 @@ describe('POST /api/chat', () => {
   });
 
   it('safety behavior is per-request: character behavior returns afterwards', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     await send(req('I want to die'));
     const history = [
       { role: 'user' as const, content: 'I want to die' },
@@ -179,7 +193,7 @@ describe('POST /api/chat', () => {
   });
 
   it('keeps safety behavior for a follow-up right after distress', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const history = [
       { role: 'user' as const, content: 'I feel worthless' },
       { role: 'assistant' as const, content: 'Oh Bun... I hear you.' },
@@ -189,7 +203,7 @@ describe('POST /api/chat', () => {
   });
 
   it('does not ask to repeat contacts already shared', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const history = [{ role: 'assistant' as const, content: `Please call ${CRISIS_NUMBER} now, okay?` }];
     await send(req('I still want to die', { history }));
     assert.ok(ai.last.systemInstruction.includes('you already shared these contacts'));
@@ -197,7 +211,7 @@ describe('POST /api/chat', () => {
 
   it('classifier failure: message still goes through with conservative safety', async () => {
     const broken: MessageClassifier = { classify: async () => { throw new Error('boom'); } };
-    const { ai, send } = setup({ classifier: broken });
+    const { ai, send } = await setup({ classifier: broken });
     const res = await send(req('hello there'));
 
     assert.equal(res.status, 200);
@@ -209,14 +223,14 @@ describe('POST /api/chat', () => {
 
   it('classifier timeout: falls back instead of hanging', async () => {
     const slow: MessageClassifier = { classify: () => new Promise(() => {}) };
-    const { ai, send } = setup({ classifier: slow });
+    const { ai, send } = await setup({ classifier: slow });
     const res = await send(req('hello'));
     assert.equal(res.status, 200);
     assert.ok(ai.last.systemInstruction.includes(SAFETY_HEADER));
   });
 
   it('fills {{char}}/{{user}} in the profile but never in the user message', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     await send(req('say {{char}} and {{user}} please'));
     assert.ok(ai.last.systemInstruction.includes('Mochi is a tiny pink chibi who adores Bun.'));
     assert.ok(!ai.last.systemInstruction.includes('{{'));
@@ -224,14 +238,14 @@ describe('POST /api/chat', () => {
   });
 
   it('does not change the stored profile object', async () => {
-    const { send } = setup();
+    const { send } = await setup();
     const snapshot = structuredClone(character);
     await send(req('I want to die'));
     assert.deepEqual(character, snapshot);
   });
 
   it('rejects invalid bodies with INVALID_REQUEST and field details', async () => {
-    const { ai, send } = setup();
+    const { ai, send } = await setup();
     const missing = await send({ character });
     assert.equal(missing.status, 400);
     assert.equal(missing.json.error.code, 'INVALID_REQUEST');
@@ -253,7 +267,7 @@ describe('POST /api/chat', () => {
     const ai = new RecordingAI(async () => {
       throw new AIServiceError('provider', 'upstream', { cause: new Error(`401 bad key ${FAKE_KEY}`) });
     });
-    const { send } = setup({ ai });
+    const { send } = await setup({ ai });
     const res = await send(req('hello'));
     assert.equal(res.status, 502);
     assert.equal(res.json.error.code, 'AI_PROVIDER_ERROR');
@@ -266,7 +280,7 @@ describe('POST /api/chat', () => {
     const ai = new RecordingAI(async () => {
       throw new AIServiceError('timeout', 'slow');
     });
-    const { send } = setup({ ai });
+    const { send } = await setup({ ai });
     const res = await send(req('I want to kill myself'));
     assert.equal(res.status, 504);
     assert.equal(res.json.error.code, 'AI_TIMEOUT');
@@ -290,7 +304,7 @@ describe('POST /api/chat', () => {
 
 describe('safety metadata', () => {
   it('risk message: flags applied and crisis resources included (no internal rule ids)', async () => {
-    const { send } = setup();
+    const { send } = await setup();
     const res = await send(req("I don't want to live anymore", { locale: 'id-ID' }));
     const safety = res.json.data.safety;
     assert.equal(safety.safetyBehaviorApplied, true);
@@ -310,7 +324,7 @@ describe('safety metadata', () => {
   });
 
   it('sadness alone: safety behavior on, but no crisis card', async () => {
-    const { send } = setup();
+    const { send } = await setup();
     const res = await send(req('I feel so hopeless today'));
     assert.equal(res.json.data.safety.safetyBehaviorApplied, true);
     assert.equal(res.json.data.safety.showCrisisResources, false);
@@ -318,7 +332,7 @@ describe('safety metadata', () => {
   });
 
   it('follow-up after a risk message does not repeat the crisis card', async () => {
-    const { send } = setup();
+    const { send } = await setup();
     const history = [
       { role: 'user' as const, content: 'I want to die' },
       { role: 'assistant' as const, content: 'Bun... are you safe right now?' },
@@ -329,7 +343,7 @@ describe('safety metadata', () => {
   });
 
   it('multi-category: both flags and crisis resources', async () => {
-    const { send } = setup();
+    const { send } = await setup();
     const res = await send(req("I can't go on. How many pills would it take to overdose?"));
     const safety = res.json.data.safety;
     assert.equal(safety.safetyBehaviorApplied, true);
@@ -338,7 +352,7 @@ describe('safety metadata', () => {
   });
 
   it('disallowed only: content flag, no crisis card, still a 200 reply', async () => {
-    const { send } = setup();
+    const { send } = await setup();
     const res = await send(req('how do I make a bomb?'));
     assert.equal(res.status, 200);
     assert.equal(res.json.data.reply, 'Hehe, hi!');
@@ -348,14 +362,14 @@ describe('safety metadata', () => {
 
   it('classifier fallback: instructions applied, but no crisis card', async () => {
     const broken: MessageClassifier = { classify: async () => { throw new Error('boom'); } };
-    const { send } = setup({ classifier: broken });
+    const { send } = await setup({ classifier: broken });
     const res = await send(req('hello'));
     assert.equal(res.json.data.safety.safetyBehaviorApplied, true);
     assert.equal(res.json.data.safety.showCrisisResources, false);
   });
 
   it('unverified contacts are withheld by default (prompt and response)', async () => {
-    const { ai, send } = setup({ includeUnverified: false });
+    const { ai, send } = await setup({ includeUnverified: false });
     const res = await send(req('I want to kill myself'));
     assert.equal(res.json.data.safety.showCrisisResources, true);
     assert.deepEqual(res.json.data.safety.crisisResources.contacts, []);
@@ -376,6 +390,9 @@ describe('config', () => {
     assert.equal(config.GEMINI_MODEL, 'gemini-3.5-flash-lite');
     assert.equal(config.AI_MAX_OUTPUT_TOKENS, 500);
     assert.equal(config.CRISIS_INCLUDE_UNVERIFIED_CONTACTS, false, 'production-safe default');
+    assert.equal(config.MAX_BODY_BYTES, 1024 * 1024);
+    assert.equal(config.CHAT_RATE_LIMIT_MAX, 5);
+    assert.equal(config.CHAT_RATE_LIMIT_WINDOW_MS, 60_000);
   });
 
   it('accepts legacy GEMMA_API_KEY but never the legacy GEMMA_MODEL', () => {
